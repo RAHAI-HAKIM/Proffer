@@ -1,0 +1,49 @@
+name: proffer
+description: "Freelance, organized: leads, follow-ups, quotes and payments."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+# Only Agent A edits this file.
+dependencies:
+  flutter:
+    sdk: flutter
+  # Replaces the deprecated package:flutter/material.dart.
+  material_ui: ^1.1.0
+  flutter_bloc: ^9.1.2
+  intl: ^0.20.3
+  solar_iconkit: ^2.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  fonts:
+    # The "Proffer" wordmark only.
+    - family: Cormorant Garamond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-SemiBold.ttf
+          weight: 600
+    # Headings and big numbers.
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-ExtraBold.ttf
+          weight: 800
+    # Everything else.
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700

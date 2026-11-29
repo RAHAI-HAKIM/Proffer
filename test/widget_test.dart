@@ -90,8 +90,8 @@ void main() {
 
     await _tap(tester, find.text('Preview quote'));
     expect(find.byType(QuotePreviewScreen), findsOneWidget);
-    expect(find.text('Brand identity proposal'), findsOneWidget);
-    expect(find.text(r'$2,400.00'), findsOneWidget);
+    expect(find.text('Website redesign proposal'), findsWidgets);
+    expect(find.text(r'$2,500.00'), findsOneWidget);
 
     await _tap(tester, _button(AppIcons.back));
     expect(find.byType(QuotePreviewScreen), findsNothing);

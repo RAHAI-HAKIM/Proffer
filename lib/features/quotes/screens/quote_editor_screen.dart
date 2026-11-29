@@ -7,6 +7,7 @@ import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/quote_editor_cubit.dart';
+import '../widgets/add_line_item_sheet.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the name.
 class QuoteEditorScreen extends StatefulWidget {
@@ -244,10 +245,26 @@ class _ItemsCard extends StatelessWidget {
 
   final QuoteEditorState state;
 
+  Future<void> _openSheet(
+    BuildContext context, {
+    LineItem? item,
+    int? index,
+  }) async {
+    final result = await showLineItemSheet(context, item: item);
+    if (result == null || !context.mounted) return;
+    final cubit = context.read<QuoteEditorCubit>();
+    if (index == null) {
+      cubit.addItem(result);
+    } else {
+      cubit.replaceItem(index, result);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final cubit = context.read<QuoteEditorCubit>();
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -262,7 +279,7 @@ class _ItemsCard extends StatelessWidget {
               const SizedBox(width: 8),
               AccentButton(
                 label: '+ Add item',
-                onPressed: () => showComingSoon(context),
+                onPressed: () => _openSheet(context),
               ),
             ],
           ),
@@ -298,7 +315,17 @@ class _ItemsCard extends StatelessWidget {
                 const SizedBox(width: 4),
                 PopupMenuButton<String>(
                   icon: AppIcon(AppIcons.more, size: 20),
-                  onSelected: (value) => showComingSoon(context),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      _openSheet(
+                        context,
+                        item: state.items[index],
+                        index: index,
+                      );
+                    } else {
+                      cubit.removeItem(index);
+                    }
+                  },
                   itemBuilder: (context) => const [
                     PopupMenuItem(value: 'edit', child: Text('Edit')),
                     PopupMenuItem(value: 'remove', child: Text('Remove')),

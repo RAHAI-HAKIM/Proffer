@@ -46,20 +46,33 @@ class PaymentsState {
   ];
 
   List<Invoice> get visibleInvoices => switch (filter) {
-    PaymentFilter.all => _orderedInvoices(invoices),
-    PaymentFilter.unpaid => _orderedInvoices(
+    PaymentFilter.all => orderedInvoices(invoices),
+    PaymentFilter.unpaid => orderedInvoices(
       invoices.where((invoice) => invoice.remainingCents > 0),
     ),
-    PaymentFilter.paid => _orderedInvoices(
+    PaymentFilter.paid => orderedInvoices(
       invoices.where((invoice) => invoice.remainingCents == 0),
     ),
   };
 
-  static List<Invoice> _orderedInvoices(Iterable<Invoice> source) {
+  List<Invoice> orderedInvoices(Iterable<Invoice> source) {
     final open = source.where((invoice) => invoice.remainingCents > 0).toList();
     final paid = source
         .where((invoice) => invoice.remainingCents == 0)
         .toList();
+    DateTime lastPayment(Invoice invoice) {
+      final dates = payments
+          .where((payment) => payment.projectId == invoice.project.id)
+          .map((payment) => payment.date);
+      if (dates.isEmpty) {
+        return DateTime.fromMillisecondsSinceEpoch(0);
+      }
+      return dates.reduce(
+        (latest, date) => date.isAfter(latest) ? date : latest,
+      );
+    }
+
+    paid.sort((a, b) => lastPayment(b).compareTo(lastPayment(a)));
     return [...open, ...paid];
   }
 }

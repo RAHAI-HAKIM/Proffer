@@ -2,36 +2,340 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../cubit/quote_editor_cubit.dart';
+import '../widgets/add_line_item_sheet.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the name.
-class QuoteEditorScreen extends StatelessWidget {
+class QuoteEditorScreen extends StatefulWidget {
   const QuoteEditorScreen({super.key});
 
-  /// Opens the preview of the first seeded quote, to exercise the route.
-  Future<void> _preview(BuildContext context) async {
-    final quotes = await context.read<Repository<Quote>>().getAll();
-    if (!context.mounted || quotes.isEmpty) return;
-    await Navigator.of(context)
-        .pushNamed(AppRoutes.quotePreview, arguments: quotes.first);
+  @override
+  State<QuoteEditorScreen> createState() => _QuoteEditorScreenState();
+}
+
+class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
+  final _titleController = TextEditingController();
+  List<Contact> _contacts = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController.text = 'Website redesign proposal';
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(AppSizes.pagePadding),
-    children: [
-      PageHeader(
-        eyebrow: 'QuickQuote',
-        title: 'New quotation',
-        action: SecondaryButton(
-          label: 'Save draft',
-          onPressed: () => showComingSoon(context),
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadContacts(BuildContext context) async {
+    if (_contacts.isNotEmpty) return;
+    final contacts = await context.read<Repository<Contact>>().getAll();
+    if (!mounted) return;
+    setState(() => _contacts = contacts);
+  }
+
+  Future<void> _saveDraft(BuildContext context) async {
+    await context.read<QuoteEditorCubit>().saveDraft();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Draft saved')));
+  }
+
+  Future<void> _preview(BuildContext context) async {
+    final quote = await context.read<QuoteEditorCubit>().saveDraft();
+    if (!context.mounted) return;
+    await Navigator.of(context)
+        .pushNamed(AppRoutes.quotePreview, arguments: quote);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _loadContacts(context);
+    return BlocProvider(
+      create: (context) => QuoteEditorCubit(context.read<Repository<Quote>>()),
+      child: BlocBuilder<QuoteEditorCubit, QuoteEditorState>(
+        builder: (context, state) => ListView(
+          padding: const EdgeInsets.all(AppSizes.pagePadding),
+          children: [
+            PageHeader(
+              eyebrow: 'QuickQuote',
+              title: 'New quotation',
+              action: SecondaryButton(
+                label: 'Save draft',
+                onPressed: () => _saveDraft(context),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _Stepper(state: state),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: 'Preview quote',
+              onPressed: state.canPreview ? () => _preview(context) : null,
+            ),
+            const SizedBox(height: 16),
+            _DetailsCard(
+              state: state,
+              contacts: _contacts,
+              titleController: _titleController,
+            ),
+            const SizedBox(height: 12),
+            _ItemsCard(state: state),
+            const SizedBox(height: 12),
+            AppCard(
+              child: Column(
+                children: [
+                  SummaryRow(
+                    label: 'Subtotal',
+                    value: formatMoney(state.subtotalCents),
+                  ),
+                  const SizedBox(height: 8),
+                  SummaryRow(label: 'Discount', value: '—'),
+                  const Divider(height: 24),
+                  SummaryRow(
+                    label: 'Total',
+                    value: formatMoney(state.totalCents, decimals: true),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      const EmptyState(message: 'The quotation editor is built in task C1.'),
-      PrimaryButton(label: 'Preview quote', onPressed: () => _preview(context)),
-    ],
-  );
+    );
+  }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.state});
+
+  final QuoteEditorState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final detailsDone =
+        state.contactId != null && state.title.trim().isNotEmpty;
+    final itemsDone = state.items.isNotEmpty;
+    return Row(
+      children: [
+        for (final (index, label, done) in [
+          (0, 'Details', detailsDone),
+          (1, 'Items', itemsDone),
+          (2, 'Preview', false),
+        ])
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: done ? colors.accent : colors.surfaceSoft,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: done ? colors.accent : colors.border,
+                    ),
+                  ),
+                  child: done
+                      ? AppIcon(
+                          AppIcons.check,
+                          size: 16,
+                          color: colors.onAccent,
+                        )
+                      : Text(
+                          '${index + 1}',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.textMuted,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: done ? colors.text : colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DetailsCard extends StatelessWidget {
+  const _DetailsCard({
+    required this.state,
+    required this.contacts,
+    required this.titleController,
+  });
+
+  final QuoteEditorState state;
+  final List<Contact> contacts;
+  final TextEditingController titleController;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<QuoteEditorCubit>();
+    final selected = contacts.where((contact) => contact.id == state.contactId);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Client', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          SelectField<Contact>(
+            label: 'Client',
+            value: selected.isEmpty ? null : selected.first,
+            options: contacts,
+            display: (contact) => contact.company == null
+                ? contact.name
+                : '${contact.name} · ${contact.company}',
+            onChanged: (contact) => cubit.setContact(contact.id),
+          ),
+          const SizedBox(height: 12),
+          LabeledField(
+            label: 'Quote title',
+            controller: titleController,
+            hint: 'Website redesign proposal',
+            onChanged: cubit.setTitle,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: DateField(
+                  label: 'Issue date',
+                  value: state.issueDate,
+                  onChanged: cubit.setIssueDate,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DateField(
+                  label: 'Valid until',
+                  value: state.validUntil,
+                  onChanged: cubit.setValidUntil,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemsCard extends StatelessWidget {
+  const _ItemsCard({required this.state});
+
+  final QuoteEditorState state;
+
+  Future<void> _openSheet(
+    BuildContext context, {
+    LineItem? item,
+    int? index,
+  }) async {
+    final result = await showLineItemSheet(context, item: item);
+    if (result == null || !context.mounted) return;
+    final cubit = context.read<QuoteEditorCubit>();
+    if (index == null) {
+      cubit.addItem(result);
+    } else {
+      cubit.replaceItem(index, result);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final cubit = context.read<QuoteEditorCubit>();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Line items', style: textTheme.titleMedium)),
+              Text(
+                '${state.items.length} ${state.items.length == 1 ? 'item' : 'items'}',
+                style: textTheme.bodySmall,
+              ),
+              const SizedBox(width: 8),
+              AccentButton(
+                label: '+ Add item',
+                onPressed: () => _openSheet(context),
+              ),
+            ],
+          ),
+          if (state.items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: EmptyState(message: 'Add at least one line item'),
+            ),
+          for (var index = 0; index < state.items.length; index++) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${index + 1}. ${state.items[index].name}',
+                        style: textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${state.items[index].quantity} × ${formatMoney(state.items[index].unitPriceCents)}',
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  formatMoney(state.items[index].totalCents),
+                  style: textTheme.titleSmall?.copyWith(color: colors.text),
+                ),
+                const SizedBox(width: 4),
+                PopupMenuButton<String>(
+                  icon: AppIcon(AppIcons.more, size: 20),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      _openSheet(
+                        context,
+                        item: state.items[index],
+                        index: index,
+                      );
+                    } else {
+                      cubit.removeItem(index);
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

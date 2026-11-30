@@ -1,6 +1,13 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/clock.dart';
+import '../../../core/money.dart';
+import '../../../domain/calculations.dart';
+import '../../../domain/models.dart';
+import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../cubit/payments_cubit.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the signature.
 /// [projectId] preselects the project to pay.
@@ -11,5 +18,222 @@ Future<void> showRecordPaymentSheet(
   context,
   title: 'Record a payment',
   subtitle: 'Apply payment to a customer project',
-  builder: (_) => const EmptyState(message: 'This form is built in task C2.'),
+  builder: (_) => _RecordPaymentSheet(projectId: projectId),
 );
+
+class _RecordPaymentSheet extends StatefulWidget {
+  const _RecordPaymentSheet({this.projectId});
+
+  final String? projectId;
+
+  @override
+  State<_RecordPaymentSheet> createState() => _RecordPaymentSheetState();
+}
+
+class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
+  final _amountController = TextEditingController();
+  final _noteController = TextEditingController();
+  List<Invoice> _openInvoices = const [];
+  Invoice? _invoice;
+  DateTime _date = AppClock.today;
+  PaymentMethod _method = PaymentMethod.bankTransfer;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final projectRepository = context.read<Repository<Project>>();
+    final contactRepository = context.read<Repository<Contact>>();
+    final paymentRepository = context.read<Repository<Payment>>();
+    final projects = await projectRepository.getAll();
+    final contacts = await contactRepository.getAll();
+    final payments = await paymentRepository.getAll();
+    if (!mounted) return;
+    final open = buildInvoices(
+      projects,
+      contacts,
+      payments,
+    ).where((invoice) => invoice.remainingCents > 0).toList();
+    Invoice? selected;
+    if (widget.projectId != null) {
+      for (final invoice in open) {
+        if (invoice.project.id == widget.projectId) {
+          selected = invoice;
+          break;
+        }
+      }
+    }
+    selected ??= open.isEmpty ? null : open.first;
+    setState(() {
+      _openInvoices = open;
+      _invoice = selected;
+      _loaded = true;
+    });
+  }
+
+  List<Contact> get _contacts => [
+    for (final invoice in _openInvoices)
+      if (!_openInvoices
+          .take(_openInvoices.indexOf(invoice))
+          .any((item) => item.contact.id == invoice.contact.id))
+        invoice.contact,
+  ];
+
+  List<Invoice> get _projectsForContact {
+    final contactId = _invoice?.contact.id;
+    if (contactId == null) return const [];
+    return _openInvoices
+        .where((invoice) => invoice.contact.id == contactId)
+        .toList();
+  }
+
+  int? get _amountCents => parseCents(_amountController.text);
+
+  String? get _validation => _invoice == null
+      ? 'Choose a project with an outstanding balance'
+      : validatePayment(_amountCents, _invoice!.remainingCents);
+
+  Future<void> _save() async {
+    final invoice = _invoice;
+    final amountCents = _amountCents;
+    if (invoice == null ||
+        amountCents == null ||
+        validatePayment(amountCents, invoice.remainingCents) != null) {
+      setState(() {});
+      return;
+    }
+    await context.read<PaymentsCubit>().recordPayment(
+      projectId: invoice.project.id,
+      amountCents: amountCents,
+      date: _date,
+      method: _method,
+      note: _noteController.text.trim().isEmpty
+          ? null
+          : _noteController.text.trim(),
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: EmptyState(message: 'Loading open projects'),
+      );
+    }
+    if (_openInvoices.isEmpty) {
+      return const EmptyState(message: 'No open invoices to receive payment');
+    }
+
+    final invoice = _invoice!;
+    final amountCents = _amountCents;
+    final validation = _validation;
+    final buttonAmount = amountCents == null || amountCents <= 0
+        ? ''
+        : formatMoney(amountCents);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SelectField<Contact>(
+          label: 'Client',
+          value: invoice.contact,
+          options: _contacts,
+          display: (contact) => contact.displayCompany,
+          onChanged: (contact) {
+            final project = _openInvoices.firstWhere(
+              (item) => item.contact.id == contact.id,
+            );
+            setState(() {
+              _invoice = project;
+              _amountController.clear();
+            });
+          },
+        ),
+        const SizedBox(height: 12),
+        SelectField<Invoice>(
+          label: 'Project',
+          value: _projectsForContact.contains(invoice) ? invoice : null,
+          options: _projectsForContact,
+          display: (item) => item.project.title,
+          onChanged: (item) {
+            setState(() {
+              _invoice = item;
+              _amountController.clear();
+            });
+          },
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: SummaryRow(
+            label: 'Outstanding',
+            value: formatMoney(invoice.remainingCents),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LabeledField(
+          label: 'Amount received',
+          controller: _amountController,
+          hint: '625.00',
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (validation != null && _amountController.text.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            validation,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.colors.danger),
+          ),
+        ],
+        const SizedBox(height: 12),
+        DateField(
+          label: 'Payment date',
+          value: _date,
+          onChanged: (date) => setState(() => _date = date),
+        ),
+        const SizedBox(height: 12),
+        SelectField<PaymentMethod>(
+          label: 'Method',
+          value: _method,
+          options: PaymentMethod.values,
+          display: (method) => switch (method) {
+            PaymentMethod.bankTransfer => 'Bank transfer',
+            PaymentMethod.cash => 'Cash',
+            PaymentMethod.card => 'Card',
+            PaymentMethod.other => 'Other',
+          },
+          onChanged: (method) => setState(() => _method = method),
+        ),
+        const SizedBox(height: 12),
+        LabeledField(
+          label: 'Note',
+          controller: _noteController,
+          hint: 'Optional',
+          maxLines: 3,
+        ),
+        const SizedBox(height: 16),
+        AccentButton(
+          label: buttonAmount.isEmpty
+              ? '✓ Record payment'
+              : '✓ Record $buttonAmount',
+          onPressed: validation == null ? _save : null,
+        ),
+      ],
+    );
+  }
+}

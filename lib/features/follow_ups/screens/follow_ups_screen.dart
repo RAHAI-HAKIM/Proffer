@@ -37,6 +37,15 @@ class FollowUpsScreen extends StatelessWidget {
                   key: ValueKey(row.followUp.id),
                   row: row,
                   overdue: overdue,
+                  action: row.followUp.isDone
+                      ? null
+                      : SecondaryButton(
+                          label: 'Done',
+                          icon: AppIcons.check,
+                          onPressed: () => context
+                              .read<FollowUpsCubit>()
+                              .markDone(row.followUp),
+                        ),
                 ),
               ),
           ],
@@ -60,11 +69,30 @@ class FollowUpsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            if (state.loaded && state.openCount == 0)
-              const EmptyState(message: 'No open follow-ups. All caught up.'),
-            ...group('Overdue', state.overdue, overdue: true),
-            ...group('Today', state.today),
-            ...group('Upcoming', state.upcoming),
+            const SizedBox(height: 16),
+            SegmentedToggle<FollowUpTab>(
+              segments: const {
+                FollowUpTab.open: 'Open',
+                FollowUpTab.completed: 'Completed',
+              },
+              counts: {
+                FollowUpTab.open: state.openCount,
+                FollowUpTab.completed: state.completed.length,
+              },
+              value: state.tab,
+              onChanged: context.read<FollowUpsCubit>().setTab,
+            ),
+            if (state.tab == FollowUpTab.open) ...[
+              if (state.loaded && state.openCount == 0)
+                const EmptyState(message: 'No open follow-ups. All caught up.'),
+              ...group('Overdue', state.overdue, overdue: true),
+              ...group('Today', state.today),
+              ...group('Upcoming', state.upcoming),
+            ] else ...[
+              if (state.loaded && state.completed.isEmpty)
+                const EmptyState(message: 'Nothing completed yet.'),
+              ...group('Completed', state.completed),
+            ],
           ],
         );
       },

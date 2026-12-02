@@ -14,20 +14,37 @@ class FollowUpRow {
   final Contact contact;
 }
 
+enum FollowUpTab { open, completed }
+
 class FollowUpsState {
   const FollowUpsState({
     this.loaded = false,
+    this.tab = FollowUpTab.open,
     this.overdue = const [],
     this.today = const [],
     this.upcoming = const [],
+    this.completed = const [],
   });
 
   final bool loaded;
+  final FollowUpTab tab;
+
+  /// Done follow-ups, most recently completed first.
+  final List<FollowUpRow> completed;
 
   /// Open follow-ups, oldest due date first in each group.
   final List<FollowUpRow> overdue, today, upcoming;
 
   int get openCount => overdue.length + today.length + upcoming.length;
+
+  FollowUpsState withTab(FollowUpTab tab) => FollowUpsState(
+    loaded: loaded,
+    tab: tab,
+    overdue: overdue,
+    today: today,
+    upcoming: upcoming,
+    completed: completed,
+  );
 }
 
 /// Open follow-ups grouped by overdue, today and upcoming.
@@ -62,6 +79,12 @@ class FollowUpsCubit extends Cubit<FollowUpsState> {
     emit(
       FollowUpsState(
         loaded: true,
+        tab: state.tab,
+        completed: rows.where((r) => r.followUp.isDone).toList()
+          ..sort(
+            (a, b) =>
+                b.followUp.completedAt!.compareTo(a.followUp.completedAt!),
+          ),
         overdue: [
           for (final r in open)
             if (r.followUp.isOverdue(today)) r,
@@ -77,6 +100,12 @@ class FollowUpsCubit extends Cubit<FollowUpsState> {
       ),
     );
   }
+
+  void setTab(FollowUpTab tab) => emit(state.withTab(tab));
+
+  /// Sets `completedAt`; every screen listening refreshes.
+  Future<void> markDone(FollowUp followUp) =>
+      followUps.save(followUp.copyWith(completedAt: AppClock.now()));
 
   @override
   Future<void> close() async {

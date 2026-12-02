@@ -10,7 +10,9 @@ import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/dashboard_cubit.dart';
+import '../../customers/widgets/add_contact_sheet.dart';
 import '../widgets/dashboard_hero.dart';
+import '../widgets/dashboard_sections.dart';
 import '../widgets/glance_tile.dart';
 
 /// The Overview tab: this month's money, leads, quotes and follow-ups.
@@ -142,6 +144,35 @@ class _DashboardView extends StatelessWidget {
               footer: '${formatMoney(d.collectedCents)} received',
               onTap: () => goTo(AppTab.payments),
             ),
+          ),
+          const SizedBox(height: 28),
+          _SectionHeader(
+            title: "Today's focus",
+            trailing: TextButton(
+              onPressed: openFollowUps,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.textMuted,
+                textStyle: textTheme.bodyMedium,
+                minimumSize: const Size(0, AppSizes.minTapTarget),
+              ),
+              child: const Text('View all'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TodaysFocusCard(items: d.focus, onOpen: openFollowUps),
+          const SizedBox(height: 28),
+          const _SectionHeader(title: 'Recent activity'),
+          const SizedBox(height: 12),
+          RecentActivityCard(items: d.activity),
+          const SizedBox(height: 28),
+          const _SectionHeader(title: 'Quick actions'),
+          const SizedBox(height: 12),
+          QuickActions(
+            onAddLead: () => showAddContactSheet(context),
+            onNewQuote: () => goTo(AppTab.quotes),
+            // TODO(shared): the record payment sheet reads PaymentsCubit,
+            // which only the Payments tab provides, so open that tab.
+            onRecordPayment: () => goTo(AppTab.payments),
           ),
         ],
       ),

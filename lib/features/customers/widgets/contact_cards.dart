@@ -143,7 +143,10 @@ class _ContactCardShell extends StatelessWidget {
                         style: textTheme.titleSmall?.copyWith(fontSize: 15),
                       ),
                     ),
-                    if (chip != null) ...[const SizedBox(width: 8), chip!],
+                    if (chip != null) ...[
+                      const SizedBox(width: 8),
+                      Flexible(child: chip!),
+                    ],
                   ],
                 ),
                 for (final line in lines) ...[const SizedBox(height: 3), line],

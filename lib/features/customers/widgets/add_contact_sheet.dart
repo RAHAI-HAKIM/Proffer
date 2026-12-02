@@ -1,7 +1,11 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/money.dart';
 import '../../../domain/models.dart';
+import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../cubit/add_contact_cubit.dart';
 
 /// The "Add a lead" / "Add a client" sheet. Its title follows the
 /// Lead / Client toggle.
@@ -23,7 +27,14 @@ Future<void> showAddContactSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
     ),
-    builder: (_) => _AddContactSheet(initialType: initialType),
+    builder: (context) => BlocProvider(
+      create: (context) => AddContactCubit(
+        contacts: context.read<Repository<Contact>>(),
+        followUps: context.read<Repository<FollowUp>>(),
+        projects: context.read<Repository<Project>>(),
+      ),
+      child: _AddContactSheet(initialType: initialType),
+    ),
   );
 }
 
@@ -78,9 +89,37 @@ class _AddContactSheetState extends State<_AddContactSheet> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (!_formKey.currentState!.validate()) return;
+    final price = _price.text.trim();
+    await context.read<AddContactCubit>().save(
+      ContactDraft(
+        type: _type,
+        name: _name.text,
+        company: _company.text,
+        email: _email.text,
+        phone: _phone.text,
+        service: _service.text,
+        priceCents: price.isEmpty ? null : parseCents(price),
+        date: _date,
+        status: _status,
+        history: _history.text,
+      ),
+    );
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final name = _name.text.trim();
     Navigator.of(context).pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            _isLead ? '$name added to leads' : '$name added to clients',
+          ),
+        ),
+      );
   }
 
   @override
@@ -169,8 +208,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           label: 'Full name',
                           controller: _name,
                           hint: _isLead ? 'Customer name' : 'Client name',
-                          validator: (v) =>
-                              (v ?? '').trim().isEmpty ? 'Enter a name' : null,
+                          validator: validateName,
                         ),
                         gap,
                         LabeledField(
@@ -185,6 +223,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                             controller: _email,
                             hint: 'name@company.com',
                             keyboardType: TextInputType.emailAddress,
+                            validator: validateEmail,
                           ),
                           LabeledField(
                             label: 'Phone',
@@ -205,6 +244,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                             label: _isLead ? 'Possible price' : 'Agreed price',
                             controller: _price,
                             hint: r'$0.00',
+                            validator: validatePrice,
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
@@ -232,10 +272,12 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           maxLines: 3,
                         ),
                         const SizedBox(height: 20),
-                        PrimaryButton(
-                          label: _isLead ? 'Add lead' : 'Add client',
-                          icon: AppIcons.add,
-                          onPressed: _submit,
+                        BlocBuilder<AddContactCubit, bool>(
+                          builder: (context, saving) => PrimaryButton(
+                            label: _isLead ? 'Add lead' : 'Add client',
+                            icon: AppIcons.add,
+                            onPressed: saving ? null : _submit,
+                          ),
                         ),
                       ],
                     ),

@@ -212,7 +212,8 @@ class CustomersCubit extends Cubit<CustomersState> {
     );
   }
 
-  void setSegment(ContactType segment) => emit(state.copyWith(segment: segment));
+  void setSegment(ContactType segment) =>
+      emit(state.copyWith(segment: segment));
 
   void search(String query) => emit(state.copyWith(query: query));
 

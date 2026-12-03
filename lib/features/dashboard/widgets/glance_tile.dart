@@ -62,12 +62,17 @@ class GlanceTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('$count', style: textTheme.titleLarge),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.textMuted,
+                    // Shrinks a little on a 360 dp phone instead of cutting
+                    // "Active leads" to "Active lea…".
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colors.textMuted,
+                        ),
                       ),
                     ),
                   ],

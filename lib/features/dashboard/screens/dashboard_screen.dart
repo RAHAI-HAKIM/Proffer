@@ -11,6 +11,7 @@ import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/dashboard_cubit.dart';
 import '../../customers/widgets/add_contact_sheet.dart';
+import '../../payments/widgets/record_payment_sheet.dart';
 import '../widgets/dashboard_hero.dart';
 import '../widgets/dashboard_sections.dart';
 import '../widgets/glance_tile.dart';
@@ -170,9 +171,7 @@ class _DashboardView extends StatelessWidget {
           QuickActions(
             onAddLead: () => showAddContactSheet(context),
             onNewQuote: () => goTo(AppTab.quotes),
-            // TODO(shared): the record payment sheet reads PaymentsCubit,
-            // which only the Payments tab provides, so open that tab.
-            onRecordPayment: () => goTo(AppTab.payments),
+            onRecordPayment: () => showRecordPaymentSheet(context),
           ),
         ],
       ),

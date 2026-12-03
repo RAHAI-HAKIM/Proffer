@@ -2,12 +2,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../domain/calculations.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../cubit/payments_cubit.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the signature.
 /// [projectId] preselects the project to pay.
@@ -113,14 +113,19 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
       setState(() {});
       return;
     }
-    await context.read<PaymentsCubit>().recordPayment(
-      projectId: invoice.project.id,
-      amountCents: amountCents,
-      date: _date,
-      method: _method,
-      note: _noteController.text.trim().isEmpty
-          ? null
-          : _noteController.text.trim(),
+    // Saves through the repository: the sheet opens in its own route, outside
+    // the Payments screen, so it cannot read that screen's cubit. The Payments
+    // screen and the Overview refresh from the repository's change stream.
+    final note = _noteController.text.trim();
+    await context.read<Repository<Payment>>().save(
+      Payment(
+        id: newId(),
+        projectId: invoice.project.id,
+        amountCents: amountCents,
+        date: _date,
+        method: _method,
+        note: note.isEmpty ? null : note,
+      ),
     );
     if (!mounted) return;
     Navigator.of(context).pop();

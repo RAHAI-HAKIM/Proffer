@@ -97,13 +97,18 @@ class LeadPipelineCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      // Shrinks a little on a 360 dp phone instead of cutting
+                      // "Contacted" to "Contact…".
                       Flexible(
-                        child: Text(
-                          legendOf(stage),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.onHeroMuted,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            legendOf(stage),
+                            maxLines: 1,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.onHeroMuted,
+                            ),
                           ),
                         ),
                       ),

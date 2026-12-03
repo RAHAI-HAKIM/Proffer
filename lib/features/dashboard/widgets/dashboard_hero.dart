@@ -103,26 +103,29 @@ class DashboardHero extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: Divider(color: colors.onHeroMuted.withValues(alpha: 0.3)),
           ),
-          Row(
+          // A Wrap, so on a narrow phone the button drops under the text
+          // instead of squeezing it onto four lines.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 12,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Waiting for you', style: muted),
-                    Text(
-                      hotLeads.length == 1
-                          ? '1 hot lead'
-                          : '${hotLeads.length} hot leads',
-                      style: textTheme.titleSmall?.copyWith(
-                        color: colors.accent,
-                        fontSize: 15,
-                      ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Waiting for you', style: muted),
+                  Text(
+                    hotLeads.length == 1
+                        ? '1 hot lead'
+                        : '${hotLeads.length} hot leads',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.accent,
+                      fontSize: 15,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
               _ReviewButton(leads: hotLeads, onPressed: onReviewNewest),
             ],
           ),

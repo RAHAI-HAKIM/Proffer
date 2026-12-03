@@ -133,20 +133,20 @@ class _ContactCardShell extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                // A Wrap, so on a narrow phone the chip drops under the name
+                // instead of cutting it to "Maya …" and splitting the chip.
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(fontSize: 15),
-                      ),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(fontSize: 15),
                     ),
-                    if (chip != null) ...[
-                      const SizedBox(width: 8),
-                      Flexible(child: chip!),
-                    ],
+                    ?chip,
                   ],
                 ),
                 for (final line in lines) ...[const SizedBox(height: 3), line],

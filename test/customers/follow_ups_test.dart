@@ -28,7 +28,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const ProfferApp());
+    await tester.pumpWidget(const ProfferApp(signedInAs: '+1 555 010 0100'));
     await tester.pumpAndSettle();
     expect(find.text('1 overdue'), findsOneWidget);
 

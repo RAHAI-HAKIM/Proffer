@@ -26,6 +26,11 @@ abstract final class AppIcons {
   static const clock = SolarIcons.clockCircle;
   static const trend = SolarIcons.courseUp;
   static const more = SolarIcons.menuDots;
+  static const settings = SolarIcons.settings;
+  static const logout = SolarIcons.logout;
+  static const sun = SolarIcons.sun;
+  static const moon = SolarIcons.moon;
+  static const smartphone = SolarIcons.smartphone;
 }
 
 /// A linear Solar icon. Without a [color] it follows the surrounding [IconTheme].

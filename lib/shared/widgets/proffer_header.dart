@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../core/icons.dart';
 
-/// The bar above every tab: the wordmark (text only) and the tagline.
-/// It covers the status bar area.
+/// The bar above every tab: the wordmark (text only), the tagline and, when
+/// [onSettings] is given, a settings button. It covers the status bar area.
 class ProfferHeader extends StatelessWidget {
-  const ProfferHeader({super.key});
+  const ProfferHeader({super.key, this.onSettings});
+
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -18,9 +21,13 @@ class ProfferHeader extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSizes.pagePadding,
-            vertical: 10,
+          // The button is as tall as the tap target, so the bar keeps its
+          // height with less padding around it.
+          padding: EdgeInsets.only(
+            left: AppSizes.pagePadding,
+            right: onSettings == null ? AppSizes.pagePadding : 4,
+            top: onSettings == null ? 10 : 2,
+            bottom: onSettings == null ? 10 : 2,
           ),
           child: Row(
             children: [
@@ -44,6 +51,29 @@ class ProfferHeader extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
+              if (onSettings != null)
+                Semantics(
+                  button: true,
+                  label: 'Settings',
+                  // Draws the ripple above the header's own background.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkResponse(
+                      onTap: onSettings,
+                      radius: 24,
+                      child: SizedBox.square(
+                        dimension: AppSizes.minTapTarget,
+                        child: Center(
+                          child: AppIcon(
+                            AppIcons.settings,
+                            size: 22,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

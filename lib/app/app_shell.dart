@@ -6,6 +6,7 @@ import '../features/customers/screens/customers_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../features/payments/screens/payments_screen.dart';
 import '../features/quotes/screens/quote_editor_screen.dart';
+import '../features/settings/widgets/settings_sheet.dart';
 import '../shared/widgets/widgets.dart';
 import 'app_routes.dart';
 import 'shell_cubit.dart';
@@ -44,6 +45,12 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  /// Opens the settings inside the visible tab, like every other sheet.
+  void _openSettings() {
+    final tab = context.read<ShellCubit>().state;
+    showSettingsSheet(_navigatorKeys[tab]!.currentContext!);
+  }
+
   /// Tapping the selected tab again returns to its first screen.
   void _select(AppTab tab) {
     final shell = context.read<ShellCubit>();
@@ -78,7 +85,7 @@ class _AppShellState extends State<AppShell> {
           builder: (context, current) => Scaffold(
             body: Column(
               children: [
-                const ProfferHeader(),
+                ProfferHeader(onSettings: _openSettings),
                 Expanded(
                   child: Builder(
                     // The header already covers the status bar.

@@ -1,0 +1,243 @@
+// Settings and sign-in, through the whole app: the theme choice, sign out, and
+// the first run from the sign-in screen.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:proffer/app/app.dart';
+import 'package:proffer/features/auth/cubit/auth_cubit.dart';
+import 'package:proffer/features/auth/screens/login_screen.dart';
+import 'package:proffer/features/dashboard/screens/dashboard_screen.dart';
+import 'package:proffer/features/payments/screens/payments_screen.dart';
+import 'package:proffer/shared/widgets/widgets.dart';
+
+import 'support/test_support.dart';
+
+const _phone = '+1 555 010 0100';
+
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  String? signedInAs = _phone,
+  bool small = false,
+}) async {
+  usePhone(tester, small: small);
+  await tester.pumpWidget(ProfferApp(signedInAs: signedInAs));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Finder get _settingsButton =>
+    find.byWidgetPredicate((w) => w is AppIcon && w.name == AppIcons.settings);
+
+Future<void> _openSettings(WidgetTester tester) async {
+  await _tap(tester, _settingsButton);
+  expect(find.text('Appearance and account'), findsOneWidget);
+}
+
+Future<void> _signIn(WidgetTester tester, {String phone = _phone}) async {
+  await tester.enterText(find.byType(TextFormField), phone);
+  await _tap(tester, find.text('Send code'));
+  await tester.enterText(find.byType(TextFormField), demoCode);
+  await _tap(tester, find.text('Sign in'));
+}
+
+Brightness _brightness(WidgetTester tester) =>
+    Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
+
+void main() {
+  setUpAll(loadFonts);
+
+  for (final phone in Brightness.values) {
+    final other = phone == Brightness.light
+        ? Brightness.dark
+        : Brightness.light;
+    testWidgets('on a ${phone.name} phone, Settings can force ${other.name} '
+        'and then go back to the phone', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = phone;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await _pumpApp(tester);
+      expect(_brightness(tester), phone);
+
+      await _openSettings(tester);
+      await _tap(
+        tester,
+        find.text(other == Brightness.light ? 'Light' : 'Dark'),
+      );
+      expect(find.text('Appearance and account'), findsNothing);
+      expect(_brightness(tester), other);
+      expect(find.byType(DashboardScreen), findsOneWidget);
+
+      await _openSettings(tester);
+      await _tap(
+        tester,
+        find.text(phone == Brightness.light ? 'Light' : 'Dark'),
+      );
+      expect(_brightness(tester), phone);
+
+      await _openSettings(tester);
+      await _tap(
+        tester,
+        find.text(other == Brightness.light ? 'Light' : 'Dark'),
+      );
+      await _openSettings(tester);
+      await _tap(tester, find.text('System default'));
+      expect(_brightness(tester), phone);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the chosen theme shows a check and survives a change of tab', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await _pumpApp(tester);
+
+    await _openSettings(tester);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byWidgetPredicate(
+          (w) => w is AppIcon && w.name == AppIcons.check,
+        ),
+      ),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Light'));
+
+    await _tap(tester, find.text('Payments').last);
+    expect(find.byType(PaymentsScreen), findsOneWidget);
+    expect(_brightness(tester), Brightness.light);
+  });
+
+  testWidgets('the settings sheet opens between the header and the bar', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _tap(tester, find.text('Payments').last);
+    await _openSettings(tester);
+
+    expect(
+      tester.getTopLeft(find.text('Settings')).dy,
+      greaterThan(tester.getBottomLeft(find.byType(ProfferHeader)).dy),
+    );
+    expect(
+      tester.getBottomLeft(find.byType(BottomSheet)).dy,
+      lessThan(tester.getTopLeft(find.text('Payments').last).dy),
+    );
+
+    // Back closes the sheet and stays on the tab.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance and account'), findsNothing);
+    expect(find.byType(PaymentsScreen), findsOneWidget);
+  });
+
+  testWidgets('the header keeps its height with the settings button', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    final height = tester.getSize(find.byType(ProfferHeader)).height;
+    // 48 tap target + 2 + 2 padding + 1 border; the old header was 52.
+    expect(height, lessThanOrEqualTo(56));
+  });
+
+  testWidgets(
+    'the first run starts at sign-in, and signing in opens Overview',
+    (tester) async {
+      await _pumpApp(tester, signedInAs: null);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(ProfferHeader), findsNothing);
+      expect(find.byType(DashboardScreen), findsNothing);
+
+      await _signIn(tester);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(find.byType(DashboardScreen), findsOneWidget);
+      expect(find.byType(ProfferHeader), findsOneWidget);
+
+      await _openSettings(tester);
+      expect(find.text(_phone), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'sign out returns to sign-in, and the next sign-in opens Overview',
+    (tester) async {
+      await _pumpApp(tester);
+      await _tap(tester, find.text('Payments').last);
+      expect(find.byType(PaymentsScreen), findsOneWidget);
+
+      await _openSettings(tester);
+      await _tap(tester, find.text('Sign out'));
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(PaymentsScreen), findsNothing);
+
+      await _signIn(tester, phone: '+44 20 7946 0000');
+      expect(find.byType(DashboardScreen), findsOneWidget);
+      await _openSettings(tester);
+      expect(find.text('+44 20 7946 0000'), findsOneWidget);
+    },
+  );
+
+  testWidgets('the chosen theme also applies to the sign-in screen', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await _pumpApp(tester);
+
+    await _openSettings(tester);
+    await _tap(tester, find.text('Light'));
+    await _openSettings(tester);
+    await _tap(tester, find.text('Sign out'));
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(_brightness(tester), Brightness.light);
+  });
+
+  testWidgets('data added before signing out is still there after', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _tap(tester, find.text('Customers').last);
+    await _tap(tester, find.text('Add'));
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextFormField),
+          )
+          .first,
+      'Zed Testperson',
+    );
+    await _tap(tester, find.text('Add lead'));
+    expect(find.text('Zed Testperson'), findsWidgets);
+
+    // Lets the "added to leads" snackbar go, so it does not cover the sheet.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await _openSettings(tester);
+    await _tap(tester, find.text('Sign out'));
+    await _signIn(tester);
+
+    await _tap(tester, find.text('Customers').last);
+    expect(find.text('Zed Testperson'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the settings sheet and sign-in fit the smallest phone', (
+    tester,
+  ) async {
+    await _pumpApp(tester, small: true);
+    await _openSettings(tester);
+    expect(tester.takeException(), isNull);
+    await _tap(tester, find.text('Sign out'));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

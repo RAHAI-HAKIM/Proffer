@@ -1,10 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/clock.dart';
 import '../../../core/dates.dart';
+import '../../../core/ids.dart';
 import '../../../core/money.dart';
+import '../../../domain/accept_quote.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the signature.
@@ -48,6 +52,50 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
     setState(() => _quote = sent);
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Quote marked as sent')));
+  }
+
+  Future<void> _accept() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final contactRepository = context.read<Repository<Contact>>();
+    final projectRepository = context.read<Repository<Project>>();
+    final quoteRepository = context.read<Repository<Quote>>();
+    final contact = await contactRepository.getById(_quote.contactId);
+    if (contact == null) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.quotesContactMissing)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final acceptance = acceptQuote(
+      quote: _quote,
+      contact: contact,
+      existingProjects: await projectRepository.getAll(),
+      projectId: newId(),
+      createdAt: AppClock.today,
+    );
+    if (!mounted) return;
+    if (acceptance.project case final project?) {
+      await projectRepository.save(project);
+    }
+    await contactRepository.save(acceptance.contact);
+    await quoteRepository.save(acceptance.quote);
+    if (!mounted) return;
+    setState(() => _quote = acceptance.quote);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.quotesAcceptedMessage)));
+  }
+
+  Future<void> _reject() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final quoteRepository = context.read<Repository<Quote>>();
+    final rejected = _quote.copyWith(status: QuoteStatus.rejected);
+    await quoteRepository.save(rejected);
+    if (!mounted) return;
+    setState(() => _quote = rejected);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.quotesRejectedMessage)));
   }
 
   @override
@@ -169,10 +217,21 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        if (_quote.status != QuoteStatus.sent)
+        if (_quote.status == QuoteStatus.draft)
           PrimaryButton(label: 'Mark as sent', onPressed: _markSent)
-        else
-          StatusChip(label: 'Sent', tone: ChipTone.success),
+        else if (_quote.status == QuoteStatus.sent) ...[
+          PrimaryButton(label: context.l10n.quotesAccept, onPressed: _accept),
+          const SizedBox(height: 8),
+          SecondaryButton(label: context.l10n.quotesReject, onPressed: _reject),
+        ] else
+          StatusChip(
+            label: _quote.status == QuoteStatus.accepted
+                ? context.l10n.quotesAccepted
+                : context.l10n.quotesRejected,
+            tone: _quote.status == QuoteStatus.accepted
+                ? ChipTone.success
+                : ChipTone.danger,
+          ),
         const SizedBox(height: 12),
         SecondaryButton(
           label: 'Share PDF',

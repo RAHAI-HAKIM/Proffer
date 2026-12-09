@@ -208,6 +208,42 @@
   "@followUpsDueOn": {"placeholders": {"date": {"type": "String"}}},
   "dashboardTodaysFocus": "Today's focus",
   "sectionQuotes": "Quotes",
+  "quotesAccept": "Accept quote",
+  "quotesReject": "Reject quote",
+  "quotesAcceptedMessage": "Quote accepted",
+  "quotesRejectedMessage": "Quote rejected",
+  "quotesContactMissing": "This quote's contact could not be found",
+  "quotesDraftSaved": "Draft saved",
+  "quotesDrafts": "Drafts",
+  "quotesSent": "Sent",
+  "quotesAccepted": "Accepted",
+  "quotesRejected": "Rejected",
+  "quotesNew": "New quote",
+  "quotesEmpty": "No {status} quotations yet",
+  "@quotesEmpty": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsInvoice": "Invoice",
+  "paymentsInvoiceMissing": "This invoice could not be found",
+  "paymentsTotal": "Total",
+  "paymentsPaid": "Paid",
+  "paymentsRemaining": "Remaining",
+  "paymentsHistory": "Payment history",
+  "paymentsNoHistory": "No payments recorded yet",
+  "paymentsRecord": "Record a payment",
+  "paymentsMethodBankTransfer": "Bank transfer",
+  "paymentsMethodCash": "Cash",
+  "paymentsMethodCard": "Card",
+  "paymentsMethodOther": "Other",
+  "paymentsDelete": "Delete",
+  "paymentsDeleteConfirmTitle": "Delete this payment?",
+  "paymentsDeleteConfirmBody": "This action cannot be undone.",
+  "paymentsPaymentDeleted": "Payment deleted",
+  "paymentsCancel": "Cancel",
   "sectionPayments": "Payments",
   "settingsTitle": "Settings",
   "settingsSubtitle": "Appearance and account",
@@ -229,37 +265,33 @@
   "settingsSyncStatus": "Cloud sync",
   "settingsPushNotifications": "Push notifications",
   "authWelcomeBack": "Welcome back",
-  "authEnterCode": "Enter your code",
-  "authPhoneDescription": "Sign in with your phone number to see your leads, quotes and payments.",
-  "authCodeDescription": "We sent a 6-digit code to your phone.",
-  "authPhoneLabel": "Phone number",
-  "authPhoneHint": "+1 555 000 000",
-  "authCodeLabel": "One-time code",
-  "authCodeHint": "000000",
   "authSignIn": "Sign in",
-  "authSendCode": "Send code",
-  "authDemoCodeSent": "Demo version: no SMS is sent. Use the code {code} on the next step.",
-  "@authDemoCodeSent": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "authDemoCode": "Demo version: the code is {code}.",
-  "@authDemoCode": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "authIncorrectCode": "That code is not right",
-  "authCodeSentTo": "Code sent to",
-  "authChangePhone": "Change",
-  "authEnterPhone": "Enter your phone number",
-  "authValidPhone": "Enter a valid phone number",
-  "authCodeRequired": "Enter the 6-digit code",
-  "authCodeSixDigits": "The code has 6 digits",
+  "authSignInDescription": "Sign in with your email and password to access your Proffer workspace.",
+  "authCreateAccount": "Create an account",
+  "authCreateAccountButton": "Create account",
+  "authSignUpDescription": "Create an account to keep your freelance work in sync.",
+  "authResetPassword": "Reset password",
+  "authResetPasswordDescription": "Enter your email and we’ll send password reset instructions.",
+  "authEmailLabel": "Email address",
+  "authEmailHint": "name@example.com",
+  "authEmailRequired": "Enter your email address",
+  "authInvalidEmail": "Enter a valid email address",
+  "authPasswordLabel": "Password",
+  "authPasswordRequired": "Enter your password",
+  "authPasswordRequirements": "Use at least 8 characters, including a letter and a number",
+  "authShowPassword": "Show",
+  "authHidePassword": "Hide",
+  "authNameLabel": "Full name",
+  "authNameRequired": "Enter your name",
+  "authForgotPassword": "Forgot password?",
+  "authBackToSignIn": "Back to sign in",
+  "authSendResetLink": "Send reset link",
+  "authResetConfirmation": "If an account exists for this email, password reset instructions have been sent.",
+  "authWrongCredentials": "Email or password is incorrect.",
+  "authEmailInUse": "An account already exists for this email.",
+  "authWeakPassword": "Choose a stronger password.",
+  "authTooManyAttempts": "Too many attempts. Please wait and try again.",
+  "authNetworkError": "Network error. Check your connection and try again.",
+  "authUnknownError": "Something went wrong. Please try again.",
   "comingSoon": "Coming soon"
 }

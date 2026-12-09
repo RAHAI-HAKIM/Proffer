@@ -56,7 +56,7 @@ void main() {
 
   testWidgets('a follow-up for today shows in Today\'s focus', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const ProfferApp(signedInAs: 'demo'));
+    await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
     await tester.pumpAndSettle();
     expect(find.text('Sofia Anders'), findsNothing);
 
@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('a past date is refused', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(const ProfferApp(signedInAs: 'demo'));
+    await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
     await tester.pumpAndSettle();
     await tester.tap(_bellWithDot);
     await tester.pumpAndSettle();
@@ -103,7 +103,7 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(const ProfferApp(signedInAs: 'demo'));
+    await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
     await tester.pumpAndSettle();
     expect(_bellWithDot, findsOneWidget);
 

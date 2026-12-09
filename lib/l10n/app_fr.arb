@@ -24,6 +24,19 @@
       }
     }
   },
+  "settingsSyncReady": "En attente de synchronisation",
+  "settingsSyncing": "Synchronisation…",
+  "settingsSyncOffline": "Hors ligne, les modifications seront synchronisées plus tard",
+  "settingsSyncError": "Échec de la synchronisation. Réessayez",
+  "settingsSynced": "Synchronisé le {date}",
+  "@settingsSynced": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSyncNow": "Synchroniser",
   "paymentsInvoice": "Facture",
   "paymentsInvoiceMissing": "Cette facture est introuvable",
   "paymentsTotal": "Total",

@@ -24,6 +24,19 @@
       }
     }
   },
+  "settingsSyncReady": "Waiting to sync",
+  "settingsSyncing": "Syncing…",
+  "settingsSyncOffline": "Offline, changes will sync later",
+  "settingsSyncError": "Sync failed. Try again",
+  "settingsSynced": "Synced {date}",
+  "@settingsSynced": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSyncNow": "Sync now",
   "paymentsInvoice": "Invoice",
   "paymentsInvoiceMissing": "This invoice could not be found",
   "paymentsTotal": "Total",

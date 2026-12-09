@@ -49,7 +49,14 @@ class FirestoreSyncStore implements SyncStore {
     final snapshot = await _collection(uid, collection).get();
     return [
       for (final document in snapshot.docs)
-        {...document.data(), 'id': document.id},
+        {
+          ...document.data(),
+          'id': document.id,
+          if (document.data()['updatedAt'] is Timestamp)
+            'updatedAt': (document.data()['updatedAt']! as Timestamp)
+                .toDate()
+                .toIso8601String(),
+        },
     ];
   }
 

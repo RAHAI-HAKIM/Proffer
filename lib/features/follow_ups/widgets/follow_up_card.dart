@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/dates.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../customers/widgets/customer_labels.dart';
 import '../cubit/follow_ups_cubit.dart';
 
 /// Avatar, contact name, note, due date and an optional action.
@@ -69,8 +69,10 @@ class FollowUpCard extends StatelessWidget {
                         Flexible(
                           child: Text(
                             done != null
-                                ? 'Done ${formatDate(done)}'
-                                : 'Due ${formatDate(f.dueDate)}',
+                                ? context.l10n.followUpsDoneOn(shortDate(done))
+                                : context.l10n.followUpsDueOn(
+                                    shortDate(f.dueDate),
+                                  ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: overdue

@@ -47,7 +47,7 @@ void main() {
     final d = cubit.state;
     expect(d.focus.map((f) => f.contact.id), ['l04', 'l01']);
     expect(d.activity, hasLength(5));
-    expect(d.activity.first.title, 'New lead: Sofia Anders');
+    expect(d.activity.first.name, 'Sofia Anders');
     expect(d.activity[2].kind, ActivityKind.payment);
     expect(d.activity[2].amountCents, 30000);
   });

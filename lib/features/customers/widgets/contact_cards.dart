@@ -5,8 +5,9 @@ import '../../../core/clock.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../l10n/l10n.dart';
 import '../cubit/customers_cubit.dart';
-import 'lead_pipeline_card.dart';
+import 'customer_labels.dart';
 
 /// "company · service", skipping what is missing.
 String _subtitle(String? company, String? detail) => [
@@ -38,7 +39,9 @@ class LeadCard extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              highlight == LeadHighlight.dueToday ? 'Due today' : 'Overdue',
+              highlight == LeadHighlight.dueToday
+                  ? context.l10n.customersDueToday
+                  : context.l10n.customersOverdue,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.labelLarge?.copyWith(color: colors.danger),
@@ -47,16 +50,18 @@ class LeadCard extends StatelessWidget {
         ],
       ),
       LeadHighlight.budget => _MutedLine(
-        '${formatMoney(contact.budgetCents!)} budget',
+        context.l10n.customersBudget(formatMoney(contact.budgetCents!)),
       ),
-      LeadHighlight.added => _MutedLine(addedAgo(contact.createdAt)),
+      LeadHighlight.added => _MutedLine(
+        addedAgo(context.l10n, contact.createdAt),
+      ),
     };
 
     return _ContactCardShell(
       contactId: contact.id,
       name: contact.name,
       chip: StatusChip(
-        label: stageLabel(stage),
+        label: context.l10n.stage(stage),
         tone: stage == LeadStage.newLead ? ChipTone.lime : ChipTone.neutral,
       ),
       lines: [if (subtitle.isNotEmpty) _MutedLine(subtitle), thirdLine],
@@ -82,7 +87,7 @@ class ClientCard extends StatelessWidget {
     final contact = row.contact;
     final subtitle = _subtitle(
       contact.company,
-      row.latestProject?.title ?? 'No projects yet',
+      row.latestProject?.title ?? context.l10n.customersNoProjects,
     );
     final owes = row.outstandingCents > 0;
 
@@ -92,7 +97,11 @@ class ClientCard extends StatelessWidget {
       lines: [
         _MutedLine(subtitle),
         Text(
-          owes ? '${formatMoney(row.outstandingCents)} outstanding' : 'Paid up',
+          owes
+              ? context.l10n.customersOutstanding(
+                  formatMoney(row.outstandingCents),
+                )
+              : context.l10n.customersPaidUp,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: textTheme.labelLarge?.copyWith(
@@ -207,7 +216,7 @@ class _FollowUpButton extends StatelessWidget {
                 AppIcon(AppIcons.phone, size: 18, color: colors.danger),
                 const SizedBox(width: 6),
                 Text(
-                  'Follow up',
+                  context.l10n.customersFollowUpAction,
                   style: Theme.of(context).textTheme.labelLarge
                       ?.copyWith(color: colors.danger),
                 ),

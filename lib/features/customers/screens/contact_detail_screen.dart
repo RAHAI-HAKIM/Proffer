@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
-import '../../../core/dates.dart';
 import '../../../core/money.dart';
 import '../../../data/app_repositories.dart';
 import '../../../domain/models.dart';
@@ -87,7 +86,7 @@ class _ContactDetailView extends StatelessWidget {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(l10n.followUpsAdded(formatDate(input.dueDate)))),
+        SnackBar(content: Text(l10n.followUpsAdded(shortDate(input.dueDate)))),
       );
   }
 
@@ -110,7 +109,7 @@ class _ContactDetailView extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(l10n.followUpsRescheduled(formatDate(input.dueDate))),
+          content: Text(l10n.followUpsRescheduled(shortDate(input.dueDate))),
         ),
       );
   }
@@ -326,7 +325,7 @@ class _SummaryCard extends StatelessWidget {
                 ],
                 const SizedBox(height: 2),
                 Text(
-                  l10n.customersAddedOn(formatDate(contact.createdAt)),
+                  l10n.customersAddedOn(shortDate(contact.createdAt)),
                   style: textTheme.bodySmall,
                 ),
               ],
@@ -399,7 +398,7 @@ class _InfoRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 108,
             child: Text(
               label,
               style: textTheme.bodyMedium?.copyWith(

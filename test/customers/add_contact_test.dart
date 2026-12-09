@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:proffer/app/app.dart';
 import 'package:proffer/domain/models.dart';
 import 'package:proffer/features/customers/cubit/add_contact_cubit.dart';
+import 'package:proffer/l10n/app_localizations.dart';
 import 'package:proffer/features/payments/screens/payments_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
@@ -24,6 +25,8 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 }
+
+final en = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   setUpAll(_loadFonts);
@@ -101,15 +104,15 @@ void main() {
   });
 
   test('validators', () {
-    expect(validateName('  '), isNotNull);
-    expect(validateName('Ana'), isNull);
-    expect(validateEmail(''), isNull);
-    expect(validateEmail('nope'), isNotNull);
-    expect(validateEmail('a@b.co'), isNull);
-    expect(validatePrice(''), isNull);
-    expect(validatePrice('abc'), isNotNull);
-    expect(validatePrice('0'), isNotNull);
-    expect(validatePrice(r'$1,250.50'), isNull);
+    expect(validateName('  ', en), isNotNull);
+    expect(validateName('Ana', en), isNull);
+    expect(validateEmail('', en), isNull);
+    expect(validateEmail('nope', en), isNotNull);
+    expect(validateEmail('a@b.co', en), isNull);
+    expect(validatePrice('', en), isNull);
+    expect(validatePrice('abc', en), isNotNull);
+    expect(validatePrice('0', en), isNotNull);
+    expect(validatePrice(r'$1,250.50', en), isNull);
   });
 
   group('add sheet', () {

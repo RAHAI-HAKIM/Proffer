@@ -7,6 +7,7 @@ import '../../../domain/repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/add_contact_cubit.dart';
+import 'customer_labels.dart';
 
 /// The "Add a lead" / "Add a client" sheet. Its title follows the
 /// Lead / Client toggle. With [existing] it edits that contact instead.
@@ -42,14 +43,6 @@ Future<void> showAddContactSheet(
     ),
   );
 }
-
-String _statusLabel(ProjectStatus status) => switch (status) {
-  ProjectStatus.current => 'Current',
-  ProjectStatus.inProgress => 'In progress',
-  ProjectStatus.delivered => 'Delivered',
-  ProjectStatus.complicated => 'Complicated',
-  ProjectStatus.cancelled => 'Cancelled',
-};
 
 class _AddContactSheet extends StatefulWidget {
   const _AddContactSheet({required this.initialType, this.existing});
@@ -117,6 +110,8 @@ class _AddContactSheetState extends State<_AddContactSheet> {
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_formKey.currentState!.validate()) return;
     final price = _price.text.trim();
+    final l10n = context.l10n;
+    final service = _service.text.trim();
     final draft = ContactDraft(
       type: _type,
       name: _name.text,
@@ -128,6 +123,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
       date: _date,
       status: _status,
       history: _history.text,
+      followUpNote: service.isEmpty
+          ? l10n.customersFirstFollowUp
+          : l10n.customersFollowUpOn(service),
     );
     final cubit = context.read<AddContactCubit>();
     final existing = widget.existing;
@@ -140,10 +138,10 @@ class _AddContactSheetState extends State<_AddContactSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final name = _name.text.trim();
     final message = _isEdit
-        ? context.l10n.customersSaved
+        ? l10n.customersSaved
         : _isLead
-        ? '$name added to leads'
-        : '$name added to clients';
+        ? l10n.customersAddedToLeads(name)
+        : l10n.customersAddedToClients(name);
     Navigator.of(context).pop();
     messenger
       ..hideCurrentSnackBar()
@@ -151,16 +149,19 @@ class _AddContactSheetState extends State<_AddContactSheet> {
   }
 
   Widget _priceField() => LabeledField(
-    label: _isLead ? 'Possible price' : 'Agreed price',
+    label: _isLead
+        ? context.l10n.customersFieldBudget
+        : context.l10n.customersFieldAgreedPrice,
     controller: _price,
     hint: r'$0.00',
-    validator: validatePrice,
+    validator: (v) => validatePrice(v, context.l10n),
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
   );
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     const gap = SizedBox(height: 16);
 
     Widget pair(Widget left, Widget right) => Row(
@@ -207,17 +208,17 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           Text(
                             _isEdit
                                 ? (_isLead
-                                      ? context.l10n.customersEditLead
-                                      : context.l10n.customersEditClient)
+                                      ? l10n.customersEditLead
+                                      : l10n.customersEditClient)
                                 : _isLead
-                                ? 'Add a lead'
-                                : 'Add a client',
+                                ? l10n.customersAddLeadTitle
+                                : l10n.customersAddClientTitle,
                             style: textTheme.titleLarge,
                           ),
                           Text(
                             _isEdit
-                                ? context.l10n.customersEditSubtitle
-                                : 'Capture the relationship in one place',
+                                ? l10n.customersEditSubtitle
+                                : l10n.customersAddSubtitle,
                             style: textTheme.bodySmall,
                           ),
                         ],
@@ -242,9 +243,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                         // Converting is its own action on the detail screen.
                         if (!_isEdit) ...[
                           SegmentedToggle<ContactType>(
-                            segments: const {
-                              ContactType.lead: 'Lead',
-                              ContactType.client: 'Client',
+                            segments: {
+                              ContactType.lead: l10n.customersLeadChip,
+                              ContactType.client: l10n.customersClientChip,
                             },
                             value: _type,
                             onChanged: (type) => setState(() => _type = type),
@@ -252,28 +253,30 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           gap,
                         ],
                         LabeledField(
-                          label: 'Full name',
+                          label: l10n.customersFieldFullName,
                           controller: _name,
-                          hint: _isLead ? 'Customer name' : 'Client name',
-                          validator: validateName,
+                          hint: _isLead
+                              ? l10n.customersHintLeadName
+                              : l10n.customersHintClientName,
+                          validator: (v) => validateName(v, l10n),
                         ),
                         gap,
                         LabeledField(
-                          label: 'Company',
+                          label: l10n.customersFieldCompany,
                           controller: _company,
-                          hint: 'Optional',
+                          hint: l10n.customersHintOptional,
                         ),
                         gap,
                         pair(
                           LabeledField(
-                            label: 'Email',
+                            label: l10n.customersFieldEmail,
                             controller: _email,
                             hint: 'name@company.com',
                             keyboardType: TextInputType.emailAddress,
-                            validator: validateEmail,
+                            validator: (v) => validateEmail(v, l10n),
                           ),
                           LabeledField(
-                            label: 'Phone',
+                            label: l10n.customersFieldPhone,
                             controller: _phone,
                             hint: '+1 555 000 000',
                             keyboardType: TextInputType.phone,
@@ -281,9 +284,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                         ),
                         gap,
                         LabeledField(
-                          label: 'Service / project',
+                          label: l10n.customersFieldService,
                           controller: _service,
-                          hint: 'e.g. Website redesign',
+                          hint: l10n.customersHintService,
                         ),
                         gap,
                         // When editing, a client's price and deadline belong
@@ -293,7 +296,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           pair(
                             _priceField(),
                             DateField(
-                              label: _isLead ? 'Follow-up' : 'Deadline',
+                              label: _isLead
+                                  ? l10n.customersFieldFollowUp
+                                  : l10n.customersFieldDeadline,
                               value: _date,
                               onChanged: (d) => setState(() => _date = d),
                             ),
@@ -302,30 +307,29 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           _priceField(),
                         if (!_isEdit || _isLead) ...[
                           gap,
-                          const FieldLabel('Project status'),
+                          FieldLabel(l10n.customersFieldPlannedStatus),
                           ChoiceChipsRow<ProjectStatus>(
                             options: ProjectStatus.values,
                             value: _status,
-                            display: _statusLabel,
+                            display: l10n.projectStatus,
                             onChanged: (s) => setState(() => _status = s),
                           ),
                           gap,
                         ],
                         LabeledField(
-                          label: 'Project history',
+                          label: l10n.customersFieldNotes,
                           controller: _history,
-                          hint:
-                              'Previous work, outcomes, and important context…',
+                          hint: l10n.customersHintHistory,
                           maxLines: 3,
                         ),
                         const SizedBox(height: 20),
                         BlocBuilder<AddContactCubit, bool>(
                           builder: (context, saving) => PrimaryButton(
                             label: _isEdit
-                                ? context.l10n.customersSaveChanges
+                                ? l10n.customersSaveChanges
                                 : _isLead
-                                ? 'Add lead'
-                                : 'Add client',
+                                ? l10n.customersAddLeadButton
+                                : l10n.customersAddClientButton,
                             icon: _isEdit ? AppIcons.check : AppIcons.add,
                             onPressed: saving ? null : _submit,
                           ),

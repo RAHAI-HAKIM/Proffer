@@ -2,7 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proffer/data/in_memory_repository.dart';
 import 'package:proffer/data/seed_data.dart';
 import 'package:proffer/domain/models.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:proffer/features/customers/cubit/customers_cubit.dart';
+import 'package:proffer/features/customers/widgets/customer_labels.dart';
+import 'package:proffer/l10n/app_localizations.dart';
+
+final en = lookupAppLocalizations(const Locale('en'));
+final fr = lookupAppLocalizations(const Locale('fr'));
 
 void main() {
   late InMemoryRepository<Contact> contacts;
@@ -95,8 +101,9 @@ void main() {
 
   test('added ago', () {
     final now = DateTime(2026, 6, 24, 9);
-    expect(addedAgo(DateTime(2026, 6, 24, 7), now), 'Added 2h ago');
-    expect(addedAgo(DateTime(2026, 6, 21, 9), now), 'Added 3d ago');
-    expect(addedAgo(now, now), 'Added just now');
+    expect(addedAgo(en, DateTime(2026, 6, 24, 7), now), 'Added 2h ago');
+    expect(addedAgo(fr, DateTime(2026, 6, 24, 7), now), 'Ajouté il y a 2 h');
+    expect(addedAgo(en, DateTime(2026, 6, 21, 9), now), 'Added 3d ago');
+    expect(addedAgo(en, now, now), 'Added just now');
   });
 }

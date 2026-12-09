@@ -5,6 +5,25 @@
   "sectionOverview": "Overview",
   "sectionCustomers": "Customers",
   "sectionQuotes": "Quotes",
+  "quotesAccept": "Accept quote",
+  "quotesReject": "Reject quote",
+  "quotesAcceptedMessage": "Quote accepted",
+  "quotesRejectedMessage": "Quote rejected",
+  "quotesContactMissing": "This quote's contact could not be found",
+  "quotesDraftSaved": "Draft saved",
+  "quotesDrafts": "Drafts",
+  "quotesSent": "Sent",
+  "quotesAccepted": "Accepted",
+  "quotesRejected": "Rejected",
+  "quotesNew": "New quote",
+  "quotesEmpty": "No {status} quotations yet",
+  "@quotesEmpty": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "sectionPayments": "Payments",
   "settingsTitle": "Settings",
   "settingsSubtitle": "Appearance and account",

@@ -49,30 +49,39 @@ class QuoteEditorState {
 }
 
 class QuoteEditorCubit extends Cubit<QuoteEditorState> {
-  QuoteEditorCubit(this._quotes)
+  QuoteEditorCubit(this._quotes, {Quote? quote})
     : super(
-        QuoteEditorState(
-          contactId: 'l01',
-          title: 'Website redesign proposal',
-          issueDate: AppClock.today,
-          validUntil: AppClock.today.add(const Duration(days: 14)),
-          items: [
-            LineItem(
-              id: newId(),
-              name: 'Discovery & strategy',
-              quantity: 1,
-              unitPriceCents: 65000,
-            ),
-            LineItem(
-              id: newId(),
-              name: 'UI design & prototype',
-              quantity: 1,
-              unitPriceCents: 185000,
-            ),
-          ],
-        ),
+        quote == null
+            ? QuoteEditorState(
+                contactId: 'l01',
+                title: 'Website redesign proposal',
+                issueDate: AppClock.today,
+                validUntil: AppClock.today.add(const Duration(days: 14)),
+                items: [
+                  LineItem(
+                    id: newId(),
+                    name: 'Discovery & strategy',
+                    quantity: 1,
+                    unitPriceCents: 65000,
+                  ),
+                  LineItem(
+                    id: newId(),
+                    name: 'UI design & prototype',
+                    quantity: 1,
+                    unitPriceCents: 185000,
+                  ),
+                ],
+              )
+            : QuoteEditorState(
+                contactId: quote.contactId,
+                title: quote.title,
+                issueDate: quote.issueDate,
+                validUntil: quote.validUntil,
+                items: List<LineItem>.unmodifiable(quote.items),
+                status: quote.status,
+              ),
       ) {
-    _quoteId = newId();
+    _quoteId = quote?.id ?? newId();
   }
 
   final Repository<Quote> _quotes;

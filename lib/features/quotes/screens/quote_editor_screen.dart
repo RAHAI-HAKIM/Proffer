@@ -5,6 +5,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/quote_editor_cubit.dart';
 import '../widgets/add_line_item_sheet.dart';
@@ -27,7 +28,7 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
   @override
   void initState() {
     super.initState();
-    _titleController.text = 'Website redesign proposal';
+    _titleController.text = widget.quote?.title ?? 'Website redesign proposal';
   }
 
   @override
@@ -48,7 +49,7 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
     await context.read<QuoteEditorCubit>().saveDraft();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Draft saved')));
+        .showSnackBar(SnackBar(content: Text(context.l10n.quotesDraftSaved)));
   }
 
   Future<void> _preview(BuildContext context) async {
@@ -62,7 +63,10 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
   Widget build(BuildContext context) {
     _loadContacts(context);
     return BlocProvider(
-      create: (context) => QuoteEditorCubit(context.read<Repository<Quote>>()),
+      create: (context) => QuoteEditorCubit(
+        context.read<Repository<Quote>>(),
+        quote: widget.quote,
+      ),
       child: BlocBuilder<QuoteEditorCubit, QuoteEditorState>(
         builder: (context, state) => ListView(
           padding: const EdgeInsets.all(AppSizes.pagePadding),

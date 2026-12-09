@@ -13,6 +13,7 @@ import '../../follow_ups/widgets/follow_up_card.dart';
 import '../../follow_ups/widgets/follow_up_sheet.dart';
 import '../cubit/contact_detail_cubit.dart';
 import '../widgets/add_contact_sheet.dart';
+import '../widgets/contact_actions.dart';
 import '../widgets/customer_labels.dart';
 
 /// Everything about one lead or client: details, quotes and projects,
@@ -170,6 +171,8 @@ class _ContactDetailView extends StatelessWidget {
             backRow,
             const SizedBox(height: 16),
             _SummaryCard(contact: contact, openFollowUps: state.openFollowUps),
+            const SizedBox(height: 12),
+            ContactActions(contact: contact),
             const SizedBox(height: 24),
             Text(l10n.customersDetailsTitle, style: textTheme.titleMedium),
             const SizedBox(height: 10),

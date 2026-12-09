@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:proffer/app/app.dart';
 import 'package:proffer/domain/models.dart';
 import 'package:proffer/features/customers/cubit/contact_detail_cubit.dart';
@@ -55,8 +56,14 @@ void main() {
     await tester.ensureVisible(find.text('Done').first);
     await tester.tap(find.text('Done').first);
     await tester.pumpAndSettle();
-    expect(find.text('1 open follow-up'), findsOneWidget);
     expect(find.text('Done Jun 24, 2026'), findsOneWidget);
+    // Back up to the count, which the lazy list may have dropped.
+    await tester.dragUntilVisible(
+      find.text('1 open follow-up'),
+      find.byType(ListView),
+      const Offset(0, 200),
+    );
+    expect(find.text('1 open follow-up'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

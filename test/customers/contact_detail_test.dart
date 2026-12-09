@@ -144,6 +144,7 @@ void main() {
       await openMaya(tester);
       expect(find.text('Northstar Studio'), findsOneWidget);
       expect(find.text('Website redesign'), findsWidgets);
+      await scrollTo(tester, 'Convert to client');
       expect(find.text('Convert to client'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

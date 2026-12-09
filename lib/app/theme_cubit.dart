@@ -1,10 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Which theme the app uses: light, dark, or whatever the phone is set to.
-/// Not stored yet, so it starts on the phone's setting each time.
-class ThemeCubit extends Cubit<ThemeMode> {
-  ThemeCubit() : super(ThemeMode.system);
+import 'settings_store.dart';
 
-  void setMode(ThemeMode mode) => emit(mode);
+class ThemeCubit extends Cubit<ThemeMode> {
+  ThemeCubit(this._settings) : super(_settings.themeMode);
+
+  final SettingsStore _settings;
+
+  Future<void> setMode(ThemeMode mode) async {
+    await _settings.setThemeMode(mode);
+    emit(mode);
+  }
 }

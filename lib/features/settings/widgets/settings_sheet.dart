@@ -55,7 +55,7 @@ Future<void> showSettingsSheet(BuildContext context) async {
 
   switch (action) {
     case _SetTheme(:final mode):
-      theme.setMode(mode);
+      await theme.setMode(mode);
     case _SetLanguage(:final language):
       await languageCubit.setLanguage(language);
     case _SignOut():

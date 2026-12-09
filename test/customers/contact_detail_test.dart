@@ -129,7 +129,9 @@ void main() {
 
     Future<void> openMaya(WidgetTester tester) async {
       usePhone(tester);
-      await tester.pumpWidget(const ProfferApp(signedInAs: 'demo'));
+      await tester.pumpWidget(
+        ProfferApp(services: await signedInTestServices()),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Customers').last);
       await tester.pumpAndSettle();

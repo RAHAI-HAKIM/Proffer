@@ -7,6 +7,7 @@ import '../../../core/money.dart';
 import '../../../domain/calculations.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the signature.
@@ -16,8 +17,8 @@ Future<void> showRecordPaymentSheet(
   String? projectId,
 }) => showAppSheet<void>(
   context,
-  title: 'Record a payment',
-  subtitle: 'Apply payment to a customer project',
+  title: context.l10n.paymentsRecord,
+  subtitle: context.l10n.paymentsSheetSubtitle,
   builder: (_) => _RecordPaymentSheet(projectId: projectId),
 );
 
@@ -100,9 +101,17 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
 
   int? get _amountCents => parseCents(_amountController.text);
 
-  String? get _validation => _invoice == null
-      ? 'Choose a project with an outstanding balance'
-      : validatePayment(_amountCents, _invoice!.remainingCents);
+  String? _localizedValidation(BuildContext context) {
+    if (_invoice == null) return context.l10n.paymentsChooseProject;
+    final amountCents = _amountCents;
+    if (amountCents == null || amountCents <= 0) {
+      return context.l10n.paymentsAmountPositive;
+    }
+    if (validatePayment(amountCents, _invoice!.remainingCents) != null) {
+      return context.l10n.paymentsAmountTooLarge;
+    }
+    return null;
+  }
 
   Future<void> _save() async {
     final invoice = _invoice;
@@ -134,18 +143,18 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
   @override
   Widget build(BuildContext context) {
     if (!_loaded) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: EmptyState(message: 'Loading open projects'),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: EmptyState(message: context.l10n.paymentsLoadingProjects),
       );
     }
     if (_openInvoices.isEmpty) {
-      return const EmptyState(message: 'No open invoices to receive payment');
+      return EmptyState(message: context.l10n.paymentsNoOpenInvoices);
     }
 
     final invoice = _invoice!;
     final amountCents = _amountCents;
-    final validation = _validation;
+    final validation = _localizedValidation(context);
     final buttonAmount = amountCents == null || amountCents <= 0
         ? ''
         : formatMoney(amountCents);
@@ -154,7 +163,7 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SelectField<Contact>(
-          label: 'Client',
+          label: context.l10n.quotesClient,
           value: invoice.contact,
           options: _contacts,
           display: (contact) => contact.displayCompany,
@@ -170,7 +179,7 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
         ),
         const SizedBox(height: 12),
         SelectField<Invoice>(
-          label: 'Project',
+          label: context.l10n.paymentsProject,
           value: _projectsForContact.contains(invoice) ? invoice : null,
           options: _projectsForContact,
           display: (item) => item.project.title,
@@ -185,13 +194,13 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: SummaryRow(
-            label: 'Outstanding',
+            label: context.l10n.paymentsOutstandingBalance,
             value: formatMoney(invoice.remainingCents),
           ),
         ),
         const SizedBox(height: 12),
         LabeledField(
-          label: 'Amount received',
+          label: context.l10n.paymentsAmountReceived,
           controller: _amountController,
           hint: '625.00',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -207,35 +216,36 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
         ],
         const SizedBox(height: 12),
         DateField(
-          label: 'Payment date',
+          label: context.l10n.paymentsPaymentDate,
           value: _date,
           onChanged: (date) => setState(() => _date = date),
         ),
         const SizedBox(height: 12),
         SelectField<PaymentMethod>(
-          label: 'Method',
+          label: context.l10n.paymentsMethod,
           value: _method,
           options: PaymentMethod.values,
           display: (method) => switch (method) {
-            PaymentMethod.bankTransfer => 'Bank transfer',
-            PaymentMethod.cash => 'Cash',
-            PaymentMethod.card => 'Card',
-            PaymentMethod.other => 'Other',
+            PaymentMethod.bankTransfer =>
+              context.l10n.paymentsMethodBankTransfer,
+            PaymentMethod.cash => context.l10n.paymentsMethodCash,
+            PaymentMethod.card => context.l10n.paymentsMethodCard,
+            PaymentMethod.other => context.l10n.paymentsMethodOther,
           },
           onChanged: (method) => setState(() => _method = method),
         ),
         const SizedBox(height: 12),
         LabeledField(
-          label: 'Note',
+          label: context.l10n.paymentsNote,
           controller: _noteController,
-          hint: 'Optional',
+          hint: context.l10n.paymentsOptional,
           maxLines: 3,
         ),
         const SizedBox(height: 16),
         AccentButton(
           label: buttonAmount.isEmpty
-              ? '✓ Record payment'
-              : '✓ Record $buttonAmount',
+              ? context.l10n.paymentsRecordAction
+              : context.l10n.paymentsRecordAmount(buttonAmount),
           onPressed: validation == null ? _save : null,
         ),
       ],

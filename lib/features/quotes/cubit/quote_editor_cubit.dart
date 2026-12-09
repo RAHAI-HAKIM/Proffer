@@ -49,12 +49,12 @@ class QuoteEditorState {
 }
 
 class QuoteEditorCubit extends Cubit<QuoteEditorState> {
-  QuoteEditorCubit(this._quotes, {Quote? quote})
+  QuoteEditorCubit(this._quotes, {Quote? quote, String? initialTitle})
     : super(
         quote == null
             ? QuoteEditorState(
                 contactId: 'l01',
-                title: 'Website redesign proposal',
+                title: initialTitle ?? 'Website redesign proposal',
                 issueDate: AppClock.today,
                 validUntil: AppClock.today.add(const Duration(days: 14)),
                 items: [

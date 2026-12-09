@@ -51,7 +51,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
     if (!mounted) return;
     setState(() => _quote = sent);
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Quote marked as sent')));
+        .showSnackBar(SnackBar(content: Text(context.l10n.quotesMarkedSent)));
   }
 
   Future<void> _accept() async {
@@ -102,6 +102,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final contact = _contact;
     return ListView(
       padding: const EdgeInsets.all(AppSizes.pagePadding),
@@ -133,7 +134,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
               ),
               const SizedBox(height: 24),
               Text(
-                contact?.displayCompany ?? 'Client',
+                contact?.displayCompany ?? l10n.quotesFallbackClient,
                 style: textTheme.titleMedium,
               ),
               if (contact?.email != null) ...[
@@ -147,13 +148,13 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Issued\n${formatDate(_quote.issueDate)}',
+                      '${l10n.quotesIssued}\n${formatDate(_quote.issueDate)}',
                       style: textTheme.bodySmall?.copyWith(color: colors.text),
                     ),
                   ),
                   Expanded(
                     child: Text(
-                      'Valid until\n${formatDate(_quote.validUntil)}',
+                      '${l10n.quotesValidUntilLabel}\n${formatDate(_quote.validUntil)}',
                       style: textTheme.bodySmall?.copyWith(color: colors.text),
                     ),
                   ),
@@ -198,19 +199,19 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
               ],
               const SizedBox(height: 8),
               SummaryRow(
-                label: 'Subtotal',
+                label: l10n.quotesSubtotal,
                 value: formatMoney(_quote.subtotalCents),
               ),
               const SizedBox(height: 8),
               SummaryRow(
-                label: 'Discount',
+                label: l10n.quotesDiscount,
                 value: _quote.discountCents == 0
                     ? '—'
                     : formatMoney(_quote.discountCents),
               ),
               const Divider(height: 24),
               SummaryRow(
-                label: 'Total',
+                label: l10n.quotesTotal,
                 value: formatMoney(_quote.totalCents, decimals: true),
               ),
             ],
@@ -218,7 +219,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
         ),
         const SizedBox(height: 16),
         if (_quote.status == QuoteStatus.draft)
-          PrimaryButton(label: 'Mark as sent', onPressed: _markSent)
+          PrimaryButton(label: l10n.quotesMarkSent, onPressed: _markSent)
         else if (_quote.status == QuoteStatus.sent) ...[
           PrimaryButton(label: context.l10n.quotesAccept, onPressed: _accept),
           const SizedBox(height: 8),
@@ -234,7 +235,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
           ),
         const SizedBox(height: 12),
         SecondaryButton(
-          label: 'Share PDF',
+          label: l10n.quotesSharePdf,
           icon: AppIcons.download,
           onPressed: () => showComingSoon(context),
         ),

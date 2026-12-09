@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:proffer/app/app.dart';
 import 'package:proffer/app/app_services.dart';
 import 'package:proffer/app/settings_store.dart';
-import 'package:proffer/features/auth/cubit/auth_cubit.dart';
 import 'package:proffer/features/auth/screens/login_screen.dart';
 import 'package:proffer/features/dashboard/screens/dashboard_screen.dart';
 import 'package:proffer/features/payments/screens/payments_screen.dart';
@@ -13,18 +12,23 @@ import 'package:proffer/shared/widgets/widgets.dart';
 
 import 'support/test_support.dart';
 
-const _phone = '+1 555 010 0100';
+const _email = testAuthEmail;
 
 Future<void> _pumpApp(
   WidgetTester tester, {
-  String? signedInAs = _phone,
+  String? signedInEmail = _email,
   bool small = false,
   AppServices? services,
 }) async {
   usePhone(tester, small: small);
-  await tester.pumpWidget(
-    ProfferApp(signedInAs: signedInAs, services: services),
-  );
+  final appServices = services ?? AppServices.fake();
+  if (signedInEmail != null) {
+    await appServices.auth.signIn(
+      email: signedInEmail,
+      password: testAuthPassword,
+    );
+  }
+  await tester.pumpWidget(ProfferApp(services: appServices));
   await tester.pumpAndSettle();
 }
 
@@ -43,10 +47,9 @@ Future<void> _openSettings(WidgetTester tester) async {
   expect(find.text('Appearance and account'), findsOneWidget);
 }
 
-Future<void> _signIn(WidgetTester tester, {String phone = _phone}) async {
-  await tester.enterText(find.byType(TextFormField), phone);
-  await _tap(tester, find.text('Send code'));
-  await tester.enterText(find.byType(TextFormField), demoCode);
+Future<void> _signIn(WidgetTester tester, {String email = _email}) async {
+  await tester.enterText(find.byType(TextFormField).first, email);
+  await tester.enterText(find.byType(TextFormField).last, testAuthPassword);
   await _tap(tester, find.text('Sign in'));
 }
 
@@ -61,7 +64,7 @@ void main() {
         ? Brightness.dark
         : Brightness.light;
     testWidgets('on a ${phone.name} phone, Settings can force ${other.name} '
-        'and then go back to the phone', (tester) async {
+        'and then go back to the system theme', (tester) async {
       tester.platformDispatcher.platformBrightnessTestValue = phone;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await _pumpApp(tester);
@@ -167,7 +170,7 @@ void main() {
   testWidgets(
     'the first run starts at sign-in, and signing in opens Overview',
     (tester) async {
-      await _pumpApp(tester, signedInAs: null);
+      await _pumpApp(tester, signedInEmail: null);
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byType(ProfferHeader), findsNothing);
       expect(find.byType(DashboardScreen), findsNothing);
@@ -178,7 +181,7 @@ void main() {
       expect(find.byType(ProfferHeader), findsOneWidget);
 
       await _openSettings(tester);
-      expect(find.text(_phone), findsOneWidget);
+      expect(find.text(_email), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -195,10 +198,10 @@ void main() {
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(find.byType(PaymentsScreen), findsNothing);
 
-      await _signIn(tester, phone: '+44 20 7946 0000');
+      await _signIn(tester, email: 'second@example.com');
       expect(find.byType(DashboardScreen), findsOneWidget);
       await _openSettings(tester);
-      expect(find.text('+44 20 7946 0000'), findsOneWidget);
+      expect(find.text('second@example.com'), findsOneWidget);
     },
   );
 
@@ -272,7 +275,7 @@ void main() {
     expect(find.text('Clients'), findsOneWidget);
     expect(find.text('Le freelance, organisé.'), findsOneWidget);
 
-    await tester.pumpWidget(ProfferApp(services: services, signedInAs: _phone));
+    await tester.pumpWidget(ProfferApp(services: services));
     await tester.pumpAndSettle();
     expect(find.text('Clients'), findsOneWidget);
 

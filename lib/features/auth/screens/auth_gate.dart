@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +32,7 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   void _handleAuthState(AuthState state) {
+    if (state.isLoading) return;
     if (_hasHandledInitialState && _lastSignedIn == state.signedIn) return;
     if (!_hasHandledInitialState && !state.signedIn) {
       _hasHandledInitialState = true;
@@ -42,7 +42,7 @@ class _AuthGateState extends State<AuthGate> {
     _hasHandledInitialState = true;
     _lastSignedIn = state.signedIn;
     if (state.signedIn) {
-      unawaited(_startServices(state.phone!));
+      unawaited(_startServices(state.user!.uid));
     } else {
       unawaited(_stopServices());
     }
@@ -66,17 +66,23 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) => BlocListener<AuthCubit, AuthState>(
-    listenWhen: (before, after) => before.signedIn != after.signedIn,
+    listenWhen: (before, after) =>
+        before.isLoading != after.isLoading ||
+        before.signedIn != after.signedIn,
     listener: (_, state) => _handleAuthState(state),
     child: BlocBuilder<AuthCubit, AuthState>(
-      buildWhen: (before, after) => before.signedIn != after.signedIn,
-      builder: (context, state) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        child: KeyedSubtree(
-          key: ValueKey(state.signedIn),
-          child: state.signedIn ? widget.signedIn : const LoginScreen(),
-        ),
-      ),
+      buildWhen: (before, after) =>
+          before.isLoading != after.isLoading ||
+          before.signedIn != after.signedIn,
+      builder: (context, state) => state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: KeyedSubtree(
+                key: ValueKey(state.signedIn),
+                child: state.signedIn ? widget.signedIn : const LoginScreen(),
+              ),
+            ),
     ),
   );
 }

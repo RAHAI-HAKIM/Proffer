@@ -21,4 +21,39 @@ void main() {
       await service.signOut();
     },
   );
+
+  test('fake sign-up rejects weak passwords and duplicate emails', () async {
+    final service = FakeAuthService();
+
+    await expectLater(
+      service.signUp(name: 'Ada', email: 'ada@example.com', password: 'weak'),
+      throwsA(
+        isA<AuthFailure>().having(
+          (failure) => failure.code,
+          'code',
+          AuthError.weakPassword,
+        ),
+      ),
+    );
+    await service.signUp(
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'password1',
+    );
+    await expectLater(
+      service.signUp(
+        name: 'Ada again',
+        email: 'ADA@example.com',
+        password: 'password1',
+      ),
+      throwsA(
+        isA<AuthFailure>().having(
+          (failure) => failure.code,
+          'code',
+          AuthError.emailInUse,
+        ),
+      ),
+    );
+    await service.signOut();
+  });
 }

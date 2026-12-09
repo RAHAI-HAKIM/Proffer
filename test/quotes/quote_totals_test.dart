@@ -49,4 +49,32 @@ void main() {
     expect(sent.status, QuoteStatus.sent);
     expect(cubit.state.status, QuoteStatus.sent);
   });
+
+  test('editing an existing draft updates the same quote', () async {
+    final repository = InMemoryRepository<Quote>();
+    final original = Quote(
+      id: 'existing-draft',
+      contactId: 'l01',
+      title: 'Original proposal',
+      issueDate: DateTime(2026, 6, 24),
+      validUntil: DateTime(2026, 7, 8),
+      items: const [
+        LineItem(
+          id: 'item-1',
+          name: 'Design',
+          quantity: 1,
+          unitPriceCents: 10000,
+        ),
+      ],
+    );
+    await repository.save(original);
+    final cubit = QuoteEditorCubit(repository, quote: original);
+    cubit.setTitle('Updated proposal');
+    final saved = await cubit.saveDraft();
+
+    expect(saved.id, original.id);
+    expect(saved.title, 'Updated proposal');
+    expect((await repository.getAll()).single.id, original.id);
+    expect((await repository.getAll()).single.title, 'Updated proposal');
+  });
 }

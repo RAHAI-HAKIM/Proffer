@@ -5,6 +5,7 @@
   "sectionOverview": "Vue d’ensemble",
   "sectionCustomers": "Clients",
   "sectionQuotes": "Devis",
+  "quotesDraftSaved": "Brouillon enregistré",
   "quotesDrafts": "Brouillons",
   "quotesSent": "Envoyés",
   "quotesAccepted": "Acceptés",

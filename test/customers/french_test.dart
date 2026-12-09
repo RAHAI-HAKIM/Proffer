@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proffer/app/app.dart';
-import 'package:proffer/app/app_services.dart';
 import 'package:proffer/app/settings_store.dart';
 import 'package:proffer/domain/models.dart';
 import 'package:proffer/features/customers/screens/contact_detail_screen.dart';
@@ -14,10 +13,10 @@ import '../support/test_support.dart';
 
 Future<void> _pumpFrench(WidgetTester tester) async {
   usePhone(tester, small: true);
-  final services = AppServices.fake();
+  final services = await signedInTestServices();
   await services.settings.setLanguage(AppLanguage.french);
   addTearDown(() => Intl.defaultLocale = 'en_US');
-  await tester.pumpWidget(ProfferApp(services: services, signedInAs: 'demo'));
+  await tester.pumpWidget(ProfferApp(services: services));
   await tester.pumpAndSettle();
 }
 

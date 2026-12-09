@@ -1,7 +1,12 @@
 // Helpers shared by the widget tests.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proffer/core/clock.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
+
+void useFixedClock() {
+  AppClock.now = () => DateTime(2026, 6, 24, 9);
+}
 
 /// Loads the real fonts, so text takes the same room as on a phone.
 Future<void> loadFonts() async {

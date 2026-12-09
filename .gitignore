@@ -59,3 +59,11 @@ docs/PROFFER_PLAN.md
 
 # Release archive made for submission
 /proffer-*.zip
+
+# Firebase and release-signing credentials
+android/key.properties
+*.jks
+*.keystore
+
+# Generated from the ARB localization sources
+lib/l10n/app_localizations*.dart

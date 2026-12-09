@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../core/icons.dart';
+import '../../l10n/l10n.dart';
 
 /// The bar above every tab: the wordmark (text only), the tagline and, when
 /// [onSettings] is given, a settings button. It covers the status bar area.
@@ -44,7 +45,7 @@ class ProfferHeader extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Freelance, organized.',
+                  context.l10n.headerTagline,
                   textAlign: TextAlign.end,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -54,7 +55,7 @@ class ProfferHeader extends StatelessWidget {
               if (onSettings != null)
                 Semantics(
                   button: true,
-                  label: 'Settings',
+                  label: context.l10n.settingsButtonLabel,
                   // Draws the ripple above the header's own background.
                   child: Material(
                     type: MaterialType.transparency,

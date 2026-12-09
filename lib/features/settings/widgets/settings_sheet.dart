@@ -1,10 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/language_cubit.dart';
+import '../../../app/settings_store.dart';
 import '../../../app/shell_cubit.dart';
 import '../../../app/theme_cubit.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/cubit/auth_cubit.dart';
+import 'push_debug_tile.dart';
+import 'sync_status_tile.dart';
 
 /// What the sheet asks for when it closes. The change is applied after the
 /// sheet is gone, because a sheet keeps the colours it opened with.
@@ -22,6 +27,12 @@ class _SignOut extends _SettingsAction {
   const _SignOut();
 }
 
+class _SetLanguage extends _SettingsAction {
+  const _SetLanguage(this.language);
+
+  final AppLanguage language;
+}
+
 /// The settings sheet: the theme, and the account when somebody is signed in.
 /// Open it with the context of a navigator, such as a tab's, so the header
 /// and the bottom bar stay visible.
@@ -29,17 +40,24 @@ Future<void> showSettingsSheet(BuildContext context) async {
   final theme = context.read<ThemeCubit>();
   final auth = context.read<AuthCubit>();
   final shell = context.read<ShellCubit>();
+  final languageCubit = context.read<LanguageCubit>();
 
   final action = await showAppSheet<_SettingsAction>(
     context,
-    title: 'Settings',
-    subtitle: 'Appearance and account',
-    builder: (_) => _SettingsSheet(mode: theme.state, phone: auth.state.phone),
+    title: context.l10n.settingsTitle,
+    subtitle: context.l10n.settingsSubtitle,
+    builder: (_) => _SettingsSheet(
+      mode: theme.state,
+      phone: auth.state.phone,
+      language: languageCubit.state,
+    ),
   );
 
   switch (action) {
     case _SetTheme(:final mode):
       theme.setMode(mode);
+    case _SetLanguage(:final language):
+      await languageCubit.setLanguage(language);
     case _SignOut():
       shell.go(AppTab.overview);
       auth.signOut();
@@ -49,30 +67,46 @@ Future<void> showSettingsSheet(BuildContext context) async {
 }
 
 class _SettingsSheet extends StatelessWidget {
-  const _SettingsSheet({required this.mode, required this.phone});
+  const _SettingsSheet({
+    required this.mode,
+    required this.phone,
+    required this.language,
+  });
 
   final ThemeMode mode;
   final String? phone;
+  final AppLanguage language;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    const options = [
+    final l10n = context.l10n;
+    final options = [
       (
         ThemeMode.system,
         AppIcons.smartphone,
-        'System default',
-        'Follows your phone',
+        l10n.settingsSystemTheme,
+        l10n.settingsFollowsPhone,
       ),
-      (ThemeMode.light, AppIcons.sun, 'Light', 'Bright and clean'),
-      (ThemeMode.dark, AppIcons.moon, 'Dark', 'Easy on the eyes at night'),
+      (
+        ThemeMode.light,
+        AppIcons.sun,
+        l10n.settingsLightTheme,
+        l10n.settingsLightHint,
+      ),
+      (
+        ThemeMode.dark,
+        AppIcons.moon,
+        l10n.settingsDarkTheme,
+        l10n.settingsDarkHint,
+      ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel('Appearance'),
+        FieldLabel(l10n.settingsAppearance),
         for (final (option, icon, title, hint) in options)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -113,9 +147,38 @@ class _SettingsSheet extends StatelessWidget {
               ),
             ),
           ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: FieldLabel(l10n.settingsLanguage)),
+            DropdownButton<AppLanguage>(
+              value: language,
+              underline: const SizedBox.shrink(),
+              items: [
+                DropdownMenuItem(
+                  value: AppLanguage.system,
+                  child: Text(l10n.settingsSystemLanguage),
+                ),
+                DropdownMenuItem(
+                  value: AppLanguage.english,
+                  child: Text(l10n.settingsEnglish),
+                ),
+                DropdownMenuItem(
+                  value: AppLanguage.french,
+                  child: Text(l10n.settingsFrench),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  Navigator.of(context).pop(_SetLanguage(value));
+                }
+              },
+            ),
+          ],
+        ),
         if (phone case final phone?) ...[
           const SizedBox(height: 8),
-          const FieldLabel('Account'),
+          FieldLabel(l10n.settingsAccount),
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
@@ -135,7 +198,7 @@ class _SettingsSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Signed in', style: textTheme.bodySmall),
+                      Text(l10n.settingsSignedIn, style: textTheme.bodySmall),
                       Text(
                         phone,
                         maxLines: 1,
@@ -152,11 +215,17 @@ class _SettingsSheet extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: SecondaryButton(
-              label: 'Sign out',
+              label: l10n.settingsSignOut,
               icon: AppIcons.logout,
               onPressed: () => Navigator.of(context).pop(const _SignOut()),
             ),
           ),
+        ],
+        if (phone != null) ...[
+          const SizedBox(height: 8),
+          const SyncStatusTile(),
+          const SizedBox(height: 8),
+          const PushDebugTile(),
         ],
       ],
     );

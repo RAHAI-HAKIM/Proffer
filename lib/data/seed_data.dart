@@ -3,6 +3,8 @@
 library;
 
 import '../domain/models.dart';
+import '../core/clock.dart';
+import 'app_repositories.dart';
 
 abstract final class SeedData {
   static List<Contact> get contacts => [..._leads, ..._clients];
@@ -308,4 +310,49 @@ abstract final class SeedData {
     date: date,
     method: method,
   );
+}
+
+Future<void> seedDemoData(AppRepositories repositories) async {
+  final offset = AppClock.today.difference(DateTime(2026, 6, 24));
+  DateTime shift(DateTime date) => date.add(offset);
+
+  for (final contact in SeedData.contacts) {
+    await repositories.contacts.save(
+      contact.copyWith(
+        createdAt: shift(contact.createdAt),
+        updatedAt: shift(contact.updatedAt),
+      ),
+    );
+  }
+  for (final followUp in SeedData.followUps) {
+    await repositories.followUps.save(
+      followUp.copyWith(
+        dueDate: shift(followUp.dueDate),
+        completedAt: followUp.completedAt == null
+            ? null
+            : shift(followUp.completedAt!),
+      ),
+    );
+  }
+  for (final quote in SeedData.quotes) {
+    await repositories.quotes.save(
+      quote.copyWith(
+        issueDate: shift(quote.issueDate),
+        validUntil: shift(quote.validUntil),
+      ),
+    );
+  }
+  for (final project in SeedData.projects) {
+    await repositories.projects.save(
+      project.copyWith(
+        createdAt: shift(project.createdAt),
+        deadline: project.deadline == null ? null : shift(project.deadline!),
+      ),
+    );
+  }
+  for (final payment in SeedData.payments) {
+    await repositories.payments.save(
+      payment.copyWith(date: shift(payment.date)),
+    );
+  }
 }

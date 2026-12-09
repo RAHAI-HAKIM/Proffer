@@ -3,6 +3,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proffer/app/app.dart';
+import 'package:proffer/app/app_services.dart';
+import 'package:proffer/app/settings_store.dart';
 import 'package:proffer/features/auth/cubit/auth_cubit.dart';
 import 'package:proffer/features/auth/screens/login_screen.dart';
 import 'package:proffer/features/dashboard/screens/dashboard_screen.dart';
@@ -17,9 +19,12 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   String? signedInAs = _phone,
   bool small = false,
+  AppServices? services,
 }) async {
   usePhone(tester, small: small);
-  await tester.pumpWidget(ProfferApp(signedInAs: signedInAs));
+  await tester.pumpWidget(
+    ProfferApp(signedInAs: signedInAs, services: services),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -84,7 +89,7 @@ void main() {
         find.text(other == Brightness.light ? 'Light' : 'Dark'),
       );
       await _openSettings(tester);
-      await _tap(tester, find.text('System default'));
+      await _tap(tester, find.text('System default').first);
       expect(_brightness(tester), phone);
       expect(tester.takeException(), isNull);
     });
@@ -200,7 +205,7 @@ void main() {
     expect(_brightness(tester), Brightness.light);
   });
 
-  testWidgets('data added before signing out is still there after', (
+  testWidgets('signing out clears local data before the next sign-in', (
     tester,
   ) async {
     await _pumpApp(tester);
@@ -226,7 +231,7 @@ void main() {
     await _signIn(tester);
 
     await _tap(tester, find.text('Customers').last);
-    expect(find.text('Zed Testperson'), findsWidgets);
+    expect(find.text('Zed Testperson'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -239,5 +244,27 @@ void main() {
     await _tap(tester, find.text('Sign out'));
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('language selection localizes the shell and survives rebuild', (
+    tester,
+  ) async {
+    final services = AppServices.fake();
+    await _pumpApp(tester, services: services);
+
+    await _openSettings(tester);
+    await _tap(tester, find.byType(DropdownButton<AppLanguage>));
+    await _tap(tester, find.text('Français').last);
+
+    expect(find.text('Clients'), findsOneWidget);
+    expect(find.text('Le freelance, organisé.'), findsOneWidget);
+
+    await tester.pumpWidget(ProfferApp(services: services, signedInAs: _phone));
+    await tester.pumpAndSettle();
+    expect(find.text('Clients'), findsOneWidget);
+
+    await _tap(tester, _settingsButton);
+    expect(find.text('Paramètres'), findsOneWidget);
+    expect(find.text('LANGUE'), findsOneWidget);
   });
 }

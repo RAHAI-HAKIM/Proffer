@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../features/customers/screens/customers_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../features/payments/screens/payments_screen.dart';
-import '../features/quotes/screens/quote_editor_screen.dart';
+import '../features/quotes/screens/quotes_screen.dart';
 import '../features/settings/widgets/settings_sheet.dart';
+import '../l10n/l10n.dart';
 import '../shared/widgets/widgets.dart';
 import 'app_routes.dart';
 import 'shell_cubit.dart';
@@ -28,7 +29,7 @@ class _AppShellState extends State<AppShell> {
   static Widget _rootOf(AppTab tab) => switch (tab) {
     AppTab.overview => const DashboardScreen(),
     AppTab.customers => const CustomersScreen(),
-    AppTab.quotes => const QuoteEditorScreen(),
+    AppTab.quotes => const QuotesScreen(),
     AppTab.payments => const PaymentsScreen(),
   };
 
@@ -177,11 +178,12 @@ class _BottomBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
     final (label, icon) = switch (tab) {
-      AppTab.overview => ('Overview', AppIcons.home),
-      AppTab.customers => ('Customers', AppIcons.users),
-      AppTab.quotes => ('Quotes', AppIcons.document),
-      AppTab.payments => ('Payments', AppIcons.card),
+      AppTab.overview => (l10n.sectionOverview, AppIcons.home),
+      AppTab.customers => (l10n.sectionCustomers, AppIcons.users),
+      AppTab.quotes => (l10n.sectionQuotes, AppIcons.document),
+      AppTab.payments => (l10n.sectionPayments, AppIcons.card),
     };
 
     return Semantics(

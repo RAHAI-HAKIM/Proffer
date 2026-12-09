@@ -1,0 +1,62 @@
+{
+  "@@locale": "en",
+  "appTitle": "Proffer",
+  "headerTagline": "Freelance, organized.",
+  "sectionOverview": "Overview",
+  "sectionCustomers": "Customers",
+  "sectionQuotes": "Quotes",
+  "sectionPayments": "Payments",
+  "settingsTitle": "Settings",
+  "settingsSubtitle": "Appearance and account",
+  "settingsAppearance": "Appearance",
+  "settingsLanguage": "Language",
+  "settingsSystemLanguage": "System default",
+  "settingsEnglish": "English",
+  "settingsFrench": "Français",
+  "settingsSystemTheme": "System default",
+  "settingsFollowsPhone": "Follows your phone",
+  "settingsLightTheme": "Light",
+  "settingsLightHint": "Bright and clean",
+  "settingsDarkTheme": "Dark",
+  "settingsDarkHint": "Easy on the eyes at night",
+  "settingsAccount": "Account",
+  "settingsSignedIn": "Signed in",
+  "settingsSignOut": "Sign out",
+  "settingsButtonLabel": "Settings",
+  "settingsSyncStatus": "Cloud sync",
+  "settingsPushNotifications": "Push notifications",
+  "authWelcomeBack": "Welcome back",
+  "authEnterCode": "Enter your code",
+  "authPhoneDescription": "Sign in with your phone number to see your leads, quotes and payments.",
+  "authCodeDescription": "We sent a 6-digit code to your phone.",
+  "authPhoneLabel": "Phone number",
+  "authPhoneHint": "+1 555 000 000",
+  "authCodeLabel": "One-time code",
+  "authCodeHint": "000000",
+  "authSignIn": "Sign in",
+  "authSendCode": "Send code",
+  "authDemoCodeSent": "Demo version: no SMS is sent. Use the code {code} on the next step.",
+  "@authDemoCodeSent": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authDemoCode": "Demo version: the code is {code}.",
+  "@authDemoCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authIncorrectCode": "That code is not right",
+  "authCodeSentTo": "Code sent to",
+  "authChangePhone": "Change",
+  "authEnterPhone": "Enter your phone number",
+  "authValidPhone": "Enter a valid phone number",
+  "authCodeRequired": "Enter the 6-digit code",
+  "authCodeSixDigits": "The code has 6 digits",
+  "comingSoon": "Coming soon"
+}

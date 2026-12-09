@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/money.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/dashboard_cubit.dart';
 
@@ -36,8 +37,8 @@ class TodaysFocusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return const AppCard(
-        child: EmptyState(message: 'Nothing due today. Nice work.'),
+      return AppCard(
+        child: EmptyState(message: context.l10n.dashboardNothingDueToday),
       );
     }
     final textTheme = Theme.of(context).textTheme;
@@ -74,12 +75,12 @@ class TodaysFocusCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   item.followUp.isOverdue(today)
-                      ? const StatusChip(
-                          label: 'Overdue',
+                      ? StatusChip(
+                          label: context.l10n.dashboardOverdue,
                           tone: ChipTone.danger,
                         )
-                      : const StatusChip(
-                          label: 'Today',
+                      : StatusChip(
+                          label: context.l10n.dashboardToday,
                           tone: ChipTone.warning,
                         ),
                 ],
@@ -100,11 +101,14 @@ class RecentActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return const AppCard(child: EmptyState(message: 'No activity yet.'));
+      return AppCard(
+        child: EmptyState(message: context.l10n.dashboardNoActivity),
+      );
     }
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final dayFormat = DateFormat('MMM d');
+    final dayFormat = DateFormat.MMMd();
+    final l10n = context.l10n;
     return _RowsCard(
       children: [
         for (final item in items)
@@ -138,7 +142,15 @@ class RecentActivityCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.title,
+                        switch (item.kind) {
+                          ActivityKind.payment => switch (item.name) {
+                            final name? => l10n.dashboardPaymentFrom(name),
+                            null => l10n.dashboardPaymentFromClient,
+                          },
+                          ActivityKind.newLead => l10n.dashboardNewLead(
+                            item.name ?? '',
+                          ),
+                        },
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.titleSmall,
@@ -186,6 +198,7 @@ class QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
     Widget action(String icon, String label, VoidCallback onTap, bool lime) =>
         Expanded(
           child: AppCard(
@@ -224,11 +237,16 @@ class QuickActions extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          action(AppIcons.add, 'Add lead', onAddLead, true),
+          action(AppIcons.add, l10n.dashboardAddLead, onAddLead, true),
           const SizedBox(width: 10),
-          action(AppIcons.document, 'New quote', onNewQuote, false),
+          action(AppIcons.document, l10n.dashboardNewQuote, onNewQuote, false),
           const SizedBox(width: 10),
-          action(AppIcons.card, 'Record payment', onRecordPayment, false),
+          action(
+            AppIcons.card,
+            l10n.dashboardRecordPayment,
+            onRecordPayment,
+            false,
+          ),
         ],
       ),
     );

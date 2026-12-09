@@ -22,14 +22,18 @@ class ActivityItem {
   const ActivityItem({
     required this.kind,
     required this.date,
-    required this.title,
+    required this.name,
     required this.subtitle,
     this.amountCents,
   });
 
   final ActivityKind kind;
   final DateTime date;
-  final String title, subtitle;
+
+  /// Who paid or the new lead; null for a payment whose client is gone.
+  /// The screen builds the translated title from it.
+  final String? name;
+  final String subtitle;
   final int? amountCents;
 }
 
@@ -89,8 +93,7 @@ class DashboardData {
           ActivityItem(
             kind: ActivityKind.payment,
             date: p.date,
-            title:
-                'Payment from ${byId[project.contactId]?.displayCompany ?? 'a client'}',
+            name: byId[project.contactId]?.displayCompany,
             subtitle: project.title,
             amountCents: p.amountCents,
           ),
@@ -98,7 +101,7 @@ class DashboardData {
         ActivityItem(
           kind: ActivityKind.newLead,
           date: l.createdAt,
-          title: 'New lead: ${l.name}',
+          name: l.name,
           subtitle: [l.company, l.service].whereType<String>().join(' · '),
         ),
     ]..sort((a, b) => b.date.compareTo(a.date));

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 
 /// "Expected this month", what was collected and what is outstanding,
@@ -28,6 +29,7 @@ class DashboardHero extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final muted = textTheme.bodyMedium?.copyWith(color: colors.onHeroMuted);
+    final l10n = context.l10n;
 
     Widget figure(int cents, String label) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,7 +48,9 @@ class DashboardHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Expected this month', style: muted)),
+              Expanded(
+                child: Text(l10n.dashboardExpectedThisMonth, style: muted),
+              ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: colors.heroChip,
@@ -87,7 +91,7 @@ class DashboardHero extends StatelessWidget {
           IntrinsicHeight(
             child: Row(
               children: [
-                figure(collectedCents, 'collected'),
+                figure(collectedCents, l10n.dashboardCollected),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: VerticalDivider(
@@ -95,7 +99,7 @@ class DashboardHero extends StatelessWidget {
                     color: colors.onHeroMuted.withValues(alpha: 0.3),
                   ),
                 ),
-                figure(outstandingCents, 'outstanding'),
+                figure(outstandingCents, l10n.dashboardOutstanding),
               ],
             ),
           ),
@@ -114,11 +118,9 @@ class DashboardHero extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Waiting for you', style: muted),
+                  Text(l10n.dashboardWaitingForYou, style: muted),
                   Text(
-                    hotLeads.length == 1
-                        ? '1 hot lead'
-                        : '${hotLeads.length} hot leads',
+                    l10n.dashboardHotLeads(hotLeads.length),
                     style: textTheme.titleSmall?.copyWith(
                       color: colors.accent,
                       fontSize: 15,
@@ -188,7 +190,7 @@ class _ReviewButton extends StatelessWidget {
                   const SizedBox(width: 8),
                 ],
                 Text(
-                  'Review newest',
+                  context.l10n.dashboardReviewNewest,
                   style: Theme.of(context).textTheme.labelLarge
                       ?.copyWith(color: colors.onHero),
                 ),

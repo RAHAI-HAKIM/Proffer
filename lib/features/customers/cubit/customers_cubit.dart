@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/clock.dart';
 import '../../../domain/calculations.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
@@ -226,13 +225,4 @@ class CustomersCubit extends Cubit<CustomersState> {
     }
     return super.close();
   }
-}
-
-/// "Added 2h ago", "Added 3d ago" or "Added just now".
-String addedAgo(DateTime createdAt, [DateTime? now]) {
-  final diff = (now ?? AppClock.now()).difference(createdAt);
-  if (diff.inDays >= 1) return 'Added ${diff.inDays}d ago';
-  if (diff.inHours >= 1) return 'Added ${diff.inHours}h ago';
-  if (diff.inMinutes >= 1) return 'Added ${diff.inMinutes}m ago';
-  return 'Added just now';
 }

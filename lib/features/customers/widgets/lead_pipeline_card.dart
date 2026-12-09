@@ -1,15 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
-
-/// Short stage name, as on the lead card chip.
-String stageLabel(LeadStage stage) => switch (stage) {
-  LeadStage.newLead => 'New',
-  LeadStage.contacted => 'Contacted',
-  LeadStage.qualified => 'Qualified',
-  LeadStage.followUp => 'Follow up',
-};
+import 'customer_labels.dart';
 
 /// The dark card above the leads: one bar segment per stage, its width
 /// proportional to the number of leads in that stage.
@@ -23,6 +17,7 @@ class LeadPipelineCard extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final total = counts.values.fold(0, (a, b) => a + b);
+    final l10n = context.l10n;
 
     Color colorOf(LeadStage stage) => switch (stage) {
       LeadStage.newLead => colors.pipelineNew,
@@ -31,8 +26,9 @@ class LeadPipelineCard extends StatelessWidget {
       LeadStage.followUp => colors.pipelineFollowUp,
     };
 
-    String legendOf(LeadStage stage) =>
-        stage == LeadStage.followUp ? 'Follow-up' : stageLabel(stage);
+    String legendOf(LeadStage stage) => stage == LeadStage.followUp
+        ? l10n.customersStageFollowUpShort
+        : l10n.stage(stage);
 
     final filled = [
       for (final stage in LeadStage.values)
@@ -47,14 +43,14 @@ class LeadPipelineCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Lead pipeline',
+                  l10n.customersLeadPipeline,
                   style: textTheme.bodyMedium?.copyWith(
                     color: colors.onHeroMuted,
                   ),
                 ),
               ),
               Text(
-                '$total total',
+                l10n.customersPipelineTotal(total),
                 style: textTheme.titleSmall?.copyWith(color: colors.onHero),
               ),
             ],

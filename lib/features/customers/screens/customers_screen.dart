@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/customers_cubit.dart';
 import '../widgets/add_contact_sheet.dart';
@@ -25,10 +27,10 @@ class CustomersScreen extends StatelessWidget {
   );
 }
 
-String _sortLabel(CustomerSort sort) => switch (sort) {
-  CustomerSort.recent => 'Recent',
-  CustomerSort.newest => 'Newest',
-  CustomerSort.name => 'Name',
+String _sortLabel(AppLocalizations l10n, CustomerSort sort) => switch (sort) {
+  CustomerSort.recent => l10n.customersSortRecent,
+  CustomerSort.newest => l10n.customersSortNewest,
+  CustomerSort.name => l10n.customersSortName,
 };
 
 class _CustomersView extends StatefulWidget {
@@ -51,8 +53,8 @@ class _CustomersViewState extends State<_CustomersView> {
     final cubit = context.read<CustomersCubit>();
     final picked = await showAppSheet<CustomerSort>(
       context,
-      title: 'Sort by',
-      subtitle: 'Choose how the list is ordered',
+      title: context.l10n.customersSortBy,
+      subtitle: context.l10n.customersSortSubtitle,
       builder: (sheetContext) => _SortOptions(current: cubit.state.sort),
     );
     if (picked != null) cubit.setSort(picked);
@@ -62,6 +64,7 @@ class _CustomersViewState extends State<_CustomersView> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
+    final l10n = context.l10n;
 
     return BlocBuilder<CustomersCubit, CustomersState>(
       builder: (context, state) {
@@ -75,10 +78,10 @@ class _CustomersViewState extends State<_CustomersView> {
           padding: const EdgeInsets.all(AppSizes.pagePadding),
           children: [
             PageHeader(
-              eyebrow: 'Relationships',
-              title: 'Customers',
+              eyebrow: l10n.customersEyebrow,
+              title: l10n.customersTitle,
               action: PrimaryButton(
-                label: 'Add',
+                label: l10n.customersAdd,
                 icon: AppIcons.add,
                 expand: false,
                 onPressed: () =>
@@ -87,9 +90,9 @@ class _CustomersViewState extends State<_CustomersView> {
             ),
             const SizedBox(height: 16),
             SegmentedToggle<ContactType>(
-              segments: const {
-                ContactType.lead: 'Leads',
-                ContactType.client: 'Clients',
+              segments: {
+                ContactType.lead: l10n.customersLeadsTab,
+                ContactType.client: l10n.customersClientsTab,
               },
               counts: {
                 ContactType.lead: state.leadCount,
@@ -109,7 +112,9 @@ class _CustomersViewState extends State<_CustomersView> {
                     onTapOutside: (_) =>
                         FocusManager.instance.primaryFocus?.unfocus(),
                     decoration: InputDecoration(
-                      hintText: isLeads ? 'Search leads' : 'Search clients',
+                      hintText: isLeads
+                          ? l10n.customersSearchLeads
+                          : l10n.customersSearchClients,
                       prefixIcon: Padding(
                         padding: const EdgeInsets.only(left: 12, right: 8),
                         child: AppIcon(
@@ -129,7 +134,7 @@ class _CustomersViewState extends State<_CustomersView> {
                 ),
                 const SizedBox(width: 10),
                 SecondaryButton(
-                  label: _sortLabel(state.sort),
+                  label: _sortLabel(l10n, state.sort),
                   icon: AppIcons.filter,
                   onPressed: () => _pickSort(context),
                 ),
@@ -144,7 +149,7 @@ class _CustomersViewState extends State<_CustomersView> {
               children: [
                 Expanded(
                   child: Text(
-                    isLeads ? 'All leads' : 'All clients',
+                    isLeads ? l10n.customersAllLeads : l10n.customersAllClients,
                     style: textTheme.titleMedium,
                   ),
                 ),
@@ -161,7 +166,7 @@ class _CustomersViewState extends State<_CustomersView> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _sortLabel(state.sort),
+                            _sortLabel(l10n, state.sort),
                             style: textTheme.bodyMedium?.copyWith(
                               color: colors.textMuted,
                             ),
@@ -183,8 +188,10 @@ class _CustomersViewState extends State<_CustomersView> {
             if (state.loaded && isEmpty)
               EmptyState(
                 message: state.query.trim().isEmpty
-                    ? (isLeads ? 'No leads yet.' : 'No clients yet.')
-                    : 'Nothing matches "${state.query.trim()}".',
+                    ? (isLeads
+                          ? l10n.customersNoLeads
+                          : l10n.customersNoClients)
+                    : l10n.customersNoMatch(state.query.trim()),
               ),
             if (isLeads)
               for (final row in leads)
@@ -215,10 +222,11 @@ class _SortOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    const hints = {
-      CustomerSort.recent: 'Last updated first',
-      CustomerSort.newest: 'Last added first',
-      CustomerSort.name: 'Alphabetical',
+    final l10n = context.l10n;
+    final hints = {
+      CustomerSort.recent: l10n.customersSortRecentHint,
+      CustomerSort.newest: l10n.customersSortNewestHint,
+      CustomerSort.name: l10n.customersSortNameHint,
     };
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -235,7 +243,10 @@ class _SortOptions extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_sortLabel(sort), style: textTheme.titleSmall),
+                        Text(
+                          _sortLabel(l10n, sort),
+                          style: textTheme.titleSmall,
+                        ),
                         Text(hints[sort]!, style: textTheme.bodySmall),
                       ],
                     ),

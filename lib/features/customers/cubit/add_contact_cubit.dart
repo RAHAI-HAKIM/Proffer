@@ -5,6 +5,7 @@ import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// What the add sheet collected, before it becomes records.
 class ContactDraft {
@@ -19,6 +20,7 @@ class ContactDraft {
     this.date,
     this.status = ProjectStatus.current,
     this.history,
+    this.followUpNote,
   });
 
   final ContactType type;
@@ -33,6 +35,9 @@ class ContactDraft {
 
   /// Planned status of a lead, or status of a client's project.
   final ProjectStatus status;
+
+  /// The note of a lead's first follow-up, in the app language.
+  final String? followUpNote;
 }
 
 /// The records one saved draft produces.
@@ -82,7 +87,9 @@ NewContactRecords buildContactRecords(
             id: makeId(),
             contactId: contact.id,
             dueDate: DateTime(date.year, date.month, date.day),
-            note: service == null ? 'First follow-up' : 'Follow up on $service',
+            note:
+                d.followUpNote ??
+                (service == null ? 'First follow-up' : 'Follow up on $service'),
           )
         : null,
     project: !isLead && service != null && d.priceCents != null
@@ -120,24 +127,24 @@ Contact updateContactFromDraft(Contact existing, ContactDraft d, DateTime now) {
   );
 }
 
-String? validateName(String? value) =>
-    _clean(value) == null ? 'Enter a name' : null;
+String? validateName(String? value, AppLocalizations l10n) =>
+    _clean(value) == null ? l10n.customersEnterName : null;
 
-String? validateEmail(String? value) {
+String? validateEmail(String? value, AppLocalizations l10n) {
   final v = _clean(value);
   if (v == null) return null;
   return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)
       ? null
-      : 'Enter a valid email';
+      : l10n.customersEnterEmail;
 }
 
 /// Optional, but when filled it must be an amount above zero.
-String? validatePrice(String? value) {
+String? validatePrice(String? value, AppLocalizations l10n) {
   final v = _clean(value);
   if (v == null) return null;
   final cents = parseCents(v);
-  if (cents == null) return r'Enter an amount like 1,250.00';
-  if (cents <= 0) return 'Enter an amount above zero';
+  if (cents == null) return l10n.customersEnterAmount;
+  if (cents <= 0) return l10n.customersAmountPositive;
   return null;
 }
 

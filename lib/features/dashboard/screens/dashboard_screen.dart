@@ -8,6 +8,8 @@ import '../../../core/dates.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/dashboard_cubit.dart';
 import '../../customers/widgets/add_contact_sheet.dart';
@@ -33,10 +35,11 @@ class DashboardScreen extends StatelessWidget {
   );
 }
 
-String _greeting(DateTime now) => switch (now.hour) {
-  < 12 => 'Good morning, Alex',
-  < 18 => 'Good afternoon, Alex',
-  _ => 'Good evening, Alex',
+// TODO(shared): the name comes from the signed-in profile once it has one.
+String _greeting(AppLocalizations l10n, DateTime now) => switch (now.hour) {
+  < 12 => l10n.dashboardGreetingMorning('Alex'),
+  < 18 => l10n.dashboardGreetingAfternoon('Alex'),
+  _ => l10n.dashboardGreetingEvening('Alex'),
 };
 
 class _DashboardView extends StatelessWidget {
@@ -46,6 +49,7 @@ class _DashboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
+    final l10n = context.l10n;
     void goTo(AppTab tab) => context.read<ShellCubit>().go(tab);
     void openFollowUps() =>
         Navigator.of(context).pushNamed(AppRoutes.followUps);
@@ -56,7 +60,7 @@ class _DashboardView extends StatelessWidget {
         children: [
           PageHeader(
             eyebrow: formatLongDate(AppClock.today),
-            title: _greeting(AppClock.now()),
+            title: _greeting(l10n, AppClock.now()),
             action: IconSquareButton(
               icon: AppIcons.bell,
               badge: d.overdueFollowUps > 0,
@@ -73,7 +77,7 @@ class _DashboardView extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           _SectionHeader(
-            title: 'At a glance',
+            title: l10n.dashboardAtAGlance,
             // The month is static in the MVP.
             trailing: InkWell(
               onTap: () => showComingSoon(context),
@@ -111,16 +115,16 @@ class _DashboardView extends StatelessWidget {
               icon: AppIcons.users,
               tone: GlanceTone.purple,
               count: d.activeLeads,
-              label: 'Active leads',
-              footer: '${d.newLeadsThisWeek} new this week',
+              label: l10n.dashboardActiveLeads,
+              footer: l10n.dashboardNewThisWeek(d.newLeadsThisWeek),
               onTap: () => goTo(AppTab.customers),
             ),
             right: GlanceTile(
               icon: AppIcons.document,
               tone: GlanceTone.blue,
               count: d.openQuotes,
-              label: 'Open quotes',
-              footer: '${formatMoney(d.openQuotesCents)} total',
+              label: l10n.dashboardOpenQuotes,
+              footer: l10n.dashboardTotal(formatMoney(d.openQuotesCents)),
               onTap: () => goTo(AppTab.quotes),
             ),
           ),
@@ -130,10 +134,10 @@ class _DashboardView extends StatelessWidget {
               icon: AppIcons.clock,
               tone: GlanceTone.neutral,
               count: d.openFollowUps,
-              label: 'Follow-ups',
+              label: l10n.dashboardFollowUps,
               footer: d.overdueFollowUps > 0
-                  ? '${d.overdueFollowUps} overdue'
-                  : 'None overdue',
+                  ? l10n.dashboardOverdueCount(d.overdueFollowUps)
+                  : l10n.dashboardNoneOverdue,
               footerIsAlert: d.overdueFollowUps > 0,
               onTap: openFollowUps,
             ),
@@ -141,14 +145,14 @@ class _DashboardView extends StatelessWidget {
               icon: AppIcons.checkCircle,
               tone: GlanceTone.lime,
               count: d.paidInvoices,
-              label: 'Paid invoices',
-              footer: '${formatMoney(d.collectedCents)} received',
+              label: l10n.dashboardPaidInvoices,
+              footer: l10n.dashboardReceived(formatMoney(d.collectedCents)),
               onTap: () => goTo(AppTab.payments),
             ),
           ),
           const SizedBox(height: 28),
           _SectionHeader(
-            title: "Today's focus",
+            title: l10n.dashboardTodaysFocus,
             trailing: TextButton(
               onPressed: openFollowUps,
               style: TextButton.styleFrom(
@@ -156,17 +160,17 @@ class _DashboardView extends StatelessWidget {
                 textStyle: textTheme.bodyMedium,
                 minimumSize: const Size(0, AppSizes.minTapTarget),
               ),
-              child: const Text('View all'),
+              child: Text(l10n.dashboardViewAll),
             ),
           ),
           const SizedBox(height: 8),
           TodaysFocusCard(items: d.focus, onOpen: openFollowUps),
           const SizedBox(height: 28),
-          const _SectionHeader(title: 'Recent activity'),
+          _SectionHeader(title: l10n.dashboardRecentActivity),
           const SizedBox(height: 12),
           RecentActivityCard(items: d.activity),
           const SizedBox(height: 28),
-          const _SectionHeader(title: 'Quick actions'),
+          _SectionHeader(title: l10n.dashboardQuickActions),
           const SizedBox(height: 12),
           QuickActions(
             onAddLead: () => showAddContactSheet(context),

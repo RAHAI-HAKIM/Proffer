@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models.dart';
-import '../../../core/dates.dart';
+import '../../customers/widgets/customer_labels.dart';
 import '../../../domain/repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
@@ -23,6 +23,7 @@ class FollowUpsScreen extends StatelessWidget {
     child: BlocBuilder<FollowUpsCubit, FollowUpsState>(
       builder: (context, state) {
         final textTheme = Theme.of(context).textTheme;
+        final l10n = context.l10n;
 
         Future<void> reschedule(FollowUpRow row) async {
           final cubit = context.read<FollowUpsCubit>();
@@ -40,7 +41,7 @@ class FollowUpsScreen extends StatelessWidget {
             ..showSnackBar(
               SnackBar(
                 content: Text(
-                  l10n.followUpsRescheduled(formatDate(input.dueDate)),
+                  l10n.followUpsRescheduled(shortDate(input.dueDate)),
                 ),
               ),
             );
@@ -85,19 +86,19 @@ class FollowUpsScreen extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: PageHeader(
-                    eyebrow: 'Relationships',
-                    title: 'Follow-ups',
+                    eyebrow: l10n.followUpsEyebrow,
+                    title: l10n.followUpsSectionTitle,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
             SegmentedToggle<FollowUpTab>(
-              segments: const {
-                FollowUpTab.open: 'Open',
-                FollowUpTab.completed: 'Completed',
+              segments: {
+                FollowUpTab.open: l10n.followUpsOpenTab,
+                FollowUpTab.completed: l10n.followUpsCompletedTab,
               },
               counts: {
                 FollowUpTab.open: state.openCount,
@@ -108,14 +109,14 @@ class FollowUpsScreen extends StatelessWidget {
             ),
             if (state.tab == FollowUpTab.open) ...[
               if (state.loaded && state.openCount == 0)
-                const EmptyState(message: 'No open follow-ups. All caught up.'),
-              ...group('Overdue', state.overdue, overdue: true),
-              ...group('Today', state.today),
-              ...group('Upcoming', state.upcoming),
+                EmptyState(message: l10n.followUpsAllCaughtUp),
+              ...group(l10n.followUpsOverdue, state.overdue, overdue: true),
+              ...group(l10n.followUpsToday, state.today),
+              ...group(l10n.followUpsUpcoming, state.upcoming),
             ] else ...[
               if (state.loaded && state.completed.isEmpty)
-                const EmptyState(message: 'Nothing completed yet.'),
-              ...group('Completed', state.completed),
+                EmptyState(message: l10n.followUpsNothingCompleted),
+              ...group(l10n.followUpsCompleted, state.completed),
             ],
           ],
         );

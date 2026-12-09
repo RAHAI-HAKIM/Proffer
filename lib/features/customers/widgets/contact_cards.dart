@@ -53,6 +53,7 @@ class LeadCard extends StatelessWidget {
     };
 
     return _ContactCardShell(
+      contactId: contact.id,
       name: contact.name,
       chip: StatusChip(
         label: stageLabel(stage),
@@ -86,6 +87,7 @@ class ClientCard extends StatelessWidget {
     final owes = row.outstandingCents > 0;
 
     return _ContactCardShell(
+      contactId: contact.id,
       name: contact.name,
       lines: [
         _MutedLine(subtitle),
@@ -106,12 +108,14 @@ class ClientCard extends StatelessWidget {
 /// (a chevron when there is none).
 class _ContactCardShell extends StatelessWidget {
   const _ContactCardShell({
+    required this.contactId,
     required this.name,
     required this.lines,
     this.chip,
     this.trailing,
   });
 
+  final String contactId;
   final String name;
   final Widget? chip;
   final List<Widget> lines;
@@ -122,8 +126,9 @@ class _ContactCardShell extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return AppCard(
-      // The detail screen comes in the mid release.
-      onTap: () => showComingSoon(context),
+      onTap: () =>
+          Navigator.of(context)
+              .pushNamed(AppRoutes.contactDetail, arguments: contactId),
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [

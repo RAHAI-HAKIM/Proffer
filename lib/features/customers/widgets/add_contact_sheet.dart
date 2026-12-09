@@ -4,14 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/add_contact_cubit.dart';
 
 /// The "Add a lead" / "Add a client" sheet. Its title follows the
-/// Lead / Client toggle.
+/// Lead / Client toggle. With [existing] it edits that contact instead.
 Future<void> showAddContactSheet(
   BuildContext context, {
   ContactType initialType = ContactType.lead,
+  Contact? existing,
 }) {
   // TODO(shared): showAppSheet takes a fixed title, but this sheet's title
   // changes with the Lead / Client toggle, so the sheet frame is copied here.
@@ -33,7 +35,10 @@ Future<void> showAddContactSheet(
         followUps: context.read<Repository<FollowUp>>(),
         projects: context.read<Repository<Project>>(),
       ),
-      child: _AddContactSheet(initialType: initialType),
+      child: _AddContactSheet(
+        initialType: existing?.type ?? initialType,
+        existing: existing,
+      ),
     ),
   );
 }
@@ -47,9 +52,12 @@ String _statusLabel(ProjectStatus status) => switch (status) {
 };
 
 class _AddContactSheet extends StatefulWidget {
-  const _AddContactSheet({required this.initialType});
+  const _AddContactSheet({required this.initialType, this.existing});
 
   final ContactType initialType;
+
+  /// The contact being edited, or null when adding one.
+  final Contact? existing;
 
   @override
   State<_AddContactSheet> createState() => _AddContactSheetState();
@@ -72,6 +80,22 @@ class _AddContactSheetState extends State<_AddContactSheet> {
   DateTime? _date;
 
   bool get _isLead => _type == ContactType.lead;
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.existing;
+    if (c == null) return;
+    _name.text = c.name;
+    _company.text = c.company ?? '';
+    _email.text = c.email ?? '';
+    _phone.text = c.phone ?? '';
+    _service.text = c.service ?? '';
+    _history.text = c.notes ?? '';
+    if (c.budgetCents case final cents?) _price.text = formatMoney(cents);
+    _status = c.plannedStatus ?? ProjectStatus.current;
+  }
 
   @override
   void dispose() {
@@ -93,34 +117,46 @@ class _AddContactSheetState extends State<_AddContactSheet> {
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_formKey.currentState!.validate()) return;
     final price = _price.text.trim();
-    await context.read<AddContactCubit>().save(
-      ContactDraft(
-        type: _type,
-        name: _name.text,
-        company: _company.text,
-        email: _email.text,
-        phone: _phone.text,
-        service: _service.text,
-        priceCents: price.isEmpty ? null : parseCents(price),
-        date: _date,
-        status: _status,
-        history: _history.text,
-      ),
+    final draft = ContactDraft(
+      type: _type,
+      name: _name.text,
+      company: _company.text,
+      email: _email.text,
+      phone: _phone.text,
+      service: _service.text,
+      priceCents: price.isEmpty ? null : parseCents(price),
+      date: _date,
+      status: _status,
+      history: _history.text,
     );
+    final cubit = context.read<AddContactCubit>();
+    final existing = widget.existing;
+    if (existing != null) {
+      await cubit.update(existing, draft);
+    } else {
+      await cubit.save(draft);
+    }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final name = _name.text.trim();
+    final message = _isEdit
+        ? context.l10n.customersSaved
+        : _isLead
+        ? '$name added to leads'
+        : '$name added to clients';
     Navigator.of(context).pop();
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            _isLead ? '$name added to leads' : '$name added to clients',
-          ),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
+
+  Widget _priceField() => LabeledField(
+    label: _isLead ? 'Possible price' : 'Agreed price',
+    controller: _price,
+    hint: r'$0.00',
+    validator: validatePrice,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -169,11 +205,19 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _isLead ? 'Add a lead' : 'Add a client',
+                            _isEdit
+                                ? (_isLead
+                                      ? context.l10n.customersEditLead
+                                      : context.l10n.customersEditClient)
+                                : _isLead
+                                ? 'Add a lead'
+                                : 'Add a client',
                             style: textTheme.titleLarge,
                           ),
                           Text(
-                            'Capture the relationship in one place',
+                            _isEdit
+                                ? context.l10n.customersEditSubtitle
+                                : 'Capture the relationship in one place',
                             style: textTheme.bodySmall,
                           ),
                         ],
@@ -195,15 +239,18 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SegmentedToggle<ContactType>(
-                          segments: const {
-                            ContactType.lead: 'Lead',
-                            ContactType.client: 'Client',
-                          },
-                          value: _type,
-                          onChanged: (type) => setState(() => _type = type),
-                        ),
-                        gap,
+                        // Converting is its own action on the detail screen.
+                        if (!_isEdit) ...[
+                          SegmentedToggle<ContactType>(
+                            segments: const {
+                              ContactType.lead: 'Lead',
+                              ContactType.client: 'Client',
+                            },
+                            value: _type,
+                            onChanged: (type) => setState(() => _type = type),
+                          ),
+                          gap,
+                        ],
                         LabeledField(
                           label: 'Full name',
                           controller: _name,
@@ -239,31 +286,31 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           hint: 'e.g. Website redesign',
                         ),
                         gap,
-                        pair(
-                          LabeledField(
-                            label: _isLead ? 'Possible price' : 'Agreed price',
-                            controller: _price,
-                            hint: r'$0.00',
-                            validator: validatePrice,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                        // When editing, a client's price and deadline belong
+                        // to their projects, and follow-ups have their own
+                        // screen, so only a lead's budget stays.
+                        if (!_isEdit)
+                          pair(
+                            _priceField(),
+                            DateField(
+                              label: _isLead ? 'Follow-up' : 'Deadline',
+                              value: _date,
+                              onChanged: (d) => setState(() => _date = d),
                             ),
+                          )
+                        else if (_isLead)
+                          _priceField(),
+                        if (!_isEdit || _isLead) ...[
+                          gap,
+                          const FieldLabel('Project status'),
+                          ChoiceChipsRow<ProjectStatus>(
+                            options: ProjectStatus.values,
+                            value: _status,
+                            display: _statusLabel,
+                            onChanged: (s) => setState(() => _status = s),
                           ),
-                          DateField(
-                            label: _isLead ? 'Follow-up' : 'Deadline',
-                            value: _date,
-                            onChanged: (d) => setState(() => _date = d),
-                          ),
-                        ),
-                        gap,
-                        const FieldLabel('Project status'),
-                        ChoiceChipsRow<ProjectStatus>(
-                          options: ProjectStatus.values,
-                          value: _status,
-                          display: _statusLabel,
-                          onChanged: (s) => setState(() => _status = s),
-                        ),
-                        gap,
+                          gap,
+                        ],
                         LabeledField(
                           label: 'Project history',
                           controller: _history,
@@ -274,8 +321,12 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                         const SizedBox(height: 20),
                         BlocBuilder<AddContactCubit, bool>(
                           builder: (context, saving) => PrimaryButton(
-                            label: _isLead ? 'Add lead' : 'Add client',
-                            icon: AppIcons.add,
+                            label: _isEdit
+                                ? context.l10n.customersSaveChanges
+                                : _isLead
+                                ? 'Add lead'
+                                : 'Add client',
+                            icon: _isEdit ? AppIcons.check : AppIcons.add,
                             onPressed: saving ? null : _submit,
                           ),
                         ),

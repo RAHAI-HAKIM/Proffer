@@ -128,6 +128,24 @@ class InvoiceScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      PopupMenuButton<String>(
+                        icon: AppIcon(
+                          AppIcons.more,
+                          size: 20,
+                          color: context.colors.textMuted,
+                        ),
+                        onSelected: (value) {
+                          if (value == 'delete') {
+                            _confirmDelete(context, payment);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(l10n.paymentsDelete),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -155,4 +173,33 @@ class InvoiceScreen extends StatelessWidget {
         PaymentMethod.card => l10n.paymentsMethodCard,
         PaymentMethod.other => l10n.paymentsMethodOther,
       };
+
+  Future<void> _confirmDelete(BuildContext context, Payment payment) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<InvoiceCubit>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.paymentsDeleteConfirmTitle),
+        content: Text(l10n.paymentsDeleteConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.paymentsCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.paymentsDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await cubit.deletePayment(payment.id);
+    if (!context.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.paymentsPaymentDeleted)),
+    );
+  }
 }

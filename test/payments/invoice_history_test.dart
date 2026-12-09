@@ -40,4 +40,25 @@ void main() {
       await cubit.close();
     },
   );
+
+  test('deleting a payment restores the invoice balance', () async {
+    final projects = InMemoryRepository<Project>(SeedData.projects);
+    final contacts = InMemoryRepository<Contact>(SeedData.contacts);
+    final payments = InMemoryRepository<Payment>(SeedData.payments);
+    final cubit = InvoiceCubit(
+      projectId: 'p01',
+      projects: projects,
+      contacts: contacts,
+      payments: payments,
+    );
+
+    await cubit.load();
+    await cubit.deletePayment('pay01');
+    await cubit.load();
+
+    expect(cubit.state.invoice?.paidCents, 0);
+    expect(cubit.state.invoice?.remainingCents, 250000);
+    expect(cubit.state.payments, isEmpty);
+    await cubit.close();
+  });
 }

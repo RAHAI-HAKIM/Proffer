@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app_routes.dart';
 import '../../../core/dates.dart';
 import '../../../core/clock.dart';
 import '../../../core/money.dart';
@@ -276,9 +277,9 @@ class _InvoiceCard extends StatelessWidget {
         : (ChipTone.neutral, 'Unpaid');
 
     return AppCard(
-      onTap: invoice.remainingCents > 0
-          ? () => showRecordPaymentSheet(context, projectId: invoice.project.id)
-          : null,
+      onTap: () =>
+          Navigator.of(context)
+              .pushNamed(AppRoutes.invoice, arguments: invoice.project.id),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

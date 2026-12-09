@@ -117,6 +117,16 @@ void main() {
   });
 
   group('detail screen', () {
+    // The list builds lazily, so ensureVisible cannot find what is far down.
+    Future<void> scrollTo(WidgetTester tester, String text) async {
+      await tester.dragUntilVisible(
+        find.text(text),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+    }
+
     Future<void> openMaya(WidgetTester tester) async {
       usePhone(tester);
       await tester.pumpWidget(
@@ -142,7 +152,7 @@ void main() {
       tester,
     ) async {
       await openMaya(tester);
-      await tester.ensureVisible(find.text('Edit'));
+      await scrollTo(tester, 'Edit');
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(find.text('Edit lead'), findsOneWidget);
@@ -158,7 +168,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Delete'));
+      await scrollTo(tester, 'Delete');
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete').last);
@@ -174,7 +184,7 @@ void main() {
 
     testWidgets('converting moves the lead to Clients', (tester) async {
       await openMaya(tester);
-      await tester.ensureVisible(find.text('Convert to client'));
+      await scrollTo(tester, 'Convert to client');
       await tester.tap(find.text('Convert to client'));
       await tester.pumpAndSettle();
       expect(find.text('Convert to client'), findsNothing);

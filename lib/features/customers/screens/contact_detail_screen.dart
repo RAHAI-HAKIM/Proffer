@@ -1,12 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/clock.dart';
 import '../../../core/dates.dart';
 import '../../../core/money.dart';
 import '../../../data/app_repositories.dart';
 import '../../../domain/models.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../follow_ups/cubit/follow_ups_cubit.dart';
+import '../../follow_ups/widgets/follow_up_card.dart';
 import '../../follow_ups/widgets/follow_up_sheet.dart';
 import '../cubit/contact_detail_cubit.dart';
 import '../widgets/add_contact_sheet.dart';
@@ -87,6 +90,30 @@ class _ContactDetailView extends StatelessWidget {
       );
   }
 
+  Future<void> _reschedule(
+    BuildContext context,
+    Contact contact,
+    FollowUp followUp,
+  ) async {
+    final cubit = context.read<ContactDetailCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final input = await showFollowUpSheet(
+      context,
+      contactName: contact.name,
+      existing: followUp,
+    );
+    if (input == null) return;
+    await cubit.rescheduleFollowUp(followUp, input.dueDate);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.followUpsRescheduled(formatDate(input.dueDate))),
+        ),
+      );
+  }
+
   Future<void> _convert(BuildContext context, Contact contact) async {
     final message = context.l10n.customersConverted(contact.name);
     final messenger = ScaffoldMessenger.of(context);
@@ -142,7 +169,7 @@ class _ContactDetailView extends StatelessWidget {
           children: [
             backRow,
             const SizedBox(height: 16),
-            _SummaryCard(contact: contact),
+            _SummaryCard(contact: contact, openFollowUps: state.openFollowUps),
             const SizedBox(height: 24),
             Text(l10n.customersDetailsTitle, style: textTheme.titleMedium),
             const SizedBox(height: 10),
@@ -156,6 +183,25 @@ class _ContactDetailView extends StatelessWidget {
                 onPressed: () => _addFollowUp(context, contact),
               ),
             ),
+            if (state.followUps.isEmpty)
+              AppCard(child: EmptyState(message: l10n.followUpsNoneForContact)),
+            for (final f in state.followUps)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: FollowUpCard(
+                  key: ValueKey(f.id),
+                  row: FollowUpRow(followUp: f, contact: contact),
+                  overdue: f.isOverdue(AppClock.today),
+                  action: f.isDone
+                      ? null
+                      : FollowUpActions(
+                          onReschedule: () => _reschedule(context, contact, f),
+                          onDone: () => context
+                              .read<ContactDetailCubit>()
+                              .markFollowUpDone(f),
+                        ),
+                ),
+              ),
             const SizedBox(height: 24),
             Text(
               l10n.customersQuotesProjectsTitle,
@@ -220,9 +266,10 @@ class _SectionHeader extends StatelessWidget {
 
 /// Avatar, type or stage chip, "company · service" and the date added.
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.contact});
+  const _SummaryCard({required this.contact, required this.openFollowUps});
 
   final Contact contact;
+  final int openFollowUps;
 
   @override
   Widget build(BuildContext context) {
@@ -244,13 +291,26 @@ class _SummaryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                StatusChip(
-                  label: isLead ? l10n.stage(stage) : l10n.customersClientChip,
-                  tone: !isLead
-                      ? ChipTone.success
-                      : stage == LeadStage.newLead
-                      ? ChipTone.lime
-                      : ChipTone.neutral,
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    StatusChip(
+                      label: isLead
+                          ? l10n.stage(stage)
+                          : l10n.customersClientChip,
+                      tone: !isLead
+                          ? ChipTone.success
+                          : stage == LeadStage.newLead
+                          ? ChipTone.lime
+                          : ChipTone.neutral,
+                    ),
+                    if (openFollowUps > 0)
+                      StatusChip(
+                        label: l10n.followUpsOpenCount(openFollowUps),
+                        tone: ChipTone.warning,
+                      ),
+                  ],
                 ),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 6),

@@ -64,25 +64,11 @@ class FollowUpsScreen extends StatelessWidget {
                   overdue: overdue,
                   action: row.followUp.isDone
                       ? null
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Tooltip(
-                              message: context.l10n.followUpsReschedule,
-                              child: IconSquareButton(
-                                icon: AppIcons.calendar,
-                                onPressed: () => reschedule(row),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SecondaryButton(
-                              label: 'Done',
-                              icon: AppIcons.check,
-                              onPressed: () => context
-                                  .read<FollowUpsCubit>()
-                                  .markDone(row.followUp),
-                            ),
-                          ],
+                      : FollowUpActions(
+                          onReschedule: () => reschedule(row),
+                          onDone: () => context.read<FollowUpsCubit>().markDone(
+                            row.followUp,
+                          ),
                         ),
                 ),
               ),

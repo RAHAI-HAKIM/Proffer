@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/dates.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/follow_ups_cubit.dart';
 
@@ -99,4 +100,35 @@ class FollowUpCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Reschedule and Done, for an open follow-up.
+class FollowUpActions extends StatelessWidget {
+  const FollowUpActions({
+    super.key,
+    required this.onReschedule,
+    required this.onDone,
+  });
+
+  final VoidCallback onReschedule, onDone;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Tooltip(
+        message: context.l10n.followUpsReschedule,
+        child: IconSquareButton(
+          icon: AppIcons.calendar,
+          onPressed: onReschedule,
+        ),
+      ),
+      const SizedBox(width: 8),
+      SecondaryButton(
+        label: context.l10n.followUpsMarkDone,
+        icon: AppIcons.check,
+        onPressed: onDone,
+      ),
+    ],
+  );
 }

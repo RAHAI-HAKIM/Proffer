@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/dates.dart';
 import '../../../data/app_repositories.dart';
 import '../../../data/contact_rules.dart';
 import '../../../domain/models.dart';
@@ -103,6 +104,14 @@ class ContactDetailCubit extends Cubit<ContactDetailState> {
     await repositories.followUps.save(followUp);
     return followUp;
   }
+
+  Future<void> rescheduleFollowUp(FollowUp followUp, DateTime dueDate) =>
+      repositories.followUps.save(
+        followUp.copyWith(dueDate: dateOnly(dueDate)),
+      );
+
+  Future<void> markFollowUpDone(FollowUp followUp) => repositories.followUps
+      .save(followUp.copyWith(completedAt: AppClock.now()));
 
   /// A lead becomes a client; its lead-only fields are cleared.
   Future<void> convertToClient() async {

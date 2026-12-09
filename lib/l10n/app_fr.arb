@@ -5,6 +5,57 @@
   "sectionOverview": "Vue d’ensemble",
   "sectionCustomers": "Clients",
   "sectionQuotes": "Devis",
+  "quotesDemoTitle": "Proposition de refonte de site web",
+  "quotesNewQuotation": "Nouveau devis",
+  "quotesSaveDraft": "Enregistrer le brouillon",
+  "quotesPreview": "Aperçu du devis",
+  "quotesSubtotal": "Sous-total",
+  "quotesDiscount": "Remise",
+  "quotesTotal": "Total",
+  "quotesStepDetails": "Détails",
+  "quotesStepItems": "Prestations",
+  "quotesStepPreview": "Aperçu",
+  "quotesClient": "Client",
+  "quotesTitle": "Titre du devis",
+  "quotesTitleHint": "Proposition de refonte de site web",
+  "quotesIssueDate": "Date d’émission",
+  "quotesValidUntil": "Valable jusqu’au",
+  "quotesLineItems": "Prestations",
+  "quotesItemCount": "{count, plural, =1{1 prestation} other{{count} prestations}}",
+  "@quotesItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quotesAddItem": "+ Ajouter une prestation",
+  "quotesAddItemEmpty": "Ajoutez au moins une prestation",
+  "quotesEdit": "Modifier",
+  "quotesRemove": "Supprimer",
+  "quotesLineItemAddTitle": "Ajouter une prestation",
+  "quotesLineItemEditTitle": "Modifier la prestation",
+  "quotesLineItemSubtitle": "Définissez le service et son tarif",
+  "quotesQuickSelect": "Choix rapide",
+  "quotesQuickDesign": "Design",
+  "quotesQuickDevelopment": "Développement",
+  "quotesQuickConsulting": "Conseil",
+  "quotesQuickDesignName": "Design d’interface",
+  "quotesQuickDevelopmentName": "Livraison du développement",
+  "quotesQuickConsultingName": "Séance de conseil",
+  "quotesItemName": "Nom de la prestation",
+  "quotesServiceHint": "Service ou livrable",
+  "quotesQuantity": "Quantité",
+  "quotesUnitPrice": "Prix unitaire",
+  "quotesLineTotal": "Total de la ligne",
+  "quotesAddToQuote": "+ Ajouter au devis",
+  "quotesSaveItem": "Enregistrer",
+  "quotesMarkedSent": "Devis marqué comme envoyé",
+  "quotesMarkSent": "Marquer comme envoyé",
+  "quotesSharePdf": "Partager le PDF",
+  "quotesFallbackClient": "Client",
+  "quotesIssued": "Émis le",
+  "quotesValidUntilLabel": "Valable jusqu’au",
   "quotesAccept": "Accepter le devis",
   "quotesReject": "Refuser le devis",
   "quotesAcceptedMessage": "Devis accepté",
@@ -37,6 +88,58 @@
     }
   },
   "settingsSyncNow": "Synchroniser",
+  "paymentsTitle": "Paiements",
+  "paymentsOutstandingBalance": "Solde restant",
+  "paymentsInvoiceCount": "{count, plural, =1{1 facture} other{{count} factures}}",
+  "@paymentsInvoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentsReceived": "Reçu",
+  "paymentsPending": "En attente",
+  "paymentsOverdue": "En retard",
+  "paymentsRecordSubtitle": "Enregistrer un paiement total ou partiel",
+  "paymentsCashFlow": "Trésorerie",
+  "paymentsLastSixMonths": "6 derniers mois",
+  "paymentsAll": "Tout",
+  "paymentsUnpaidFilter": "Impayés",
+  "paymentsPaidFilter": "Payés",
+  "paymentsNoMatchingInvoices": "Aucune facture ne correspond à ce filtre",
+  "paymentsPartiallyPaid": "Partiellement payé",
+  "paymentsUnpaidStatus": "Impayé",
+  "paymentsPaidUp": "Payé",
+  "paymentsRemainingAmount": "Reste {amount}",
+  "@paymentsRemainingAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsChooseProject": "Choisissez un projet avec un solde restant",
+  "paymentsAmountPositive": "Saisissez un montant supérieur à zéro",
+  "paymentsAmountTooLarge": "Le montant dépasse le solde restant",
+  "paymentsSheetSubtitle": "Associer le paiement à un projet client",
+  "paymentsRecordAction": "✓ Enregistrer le paiement",
+  "paymentsAmountReceived": "Montant reçu",
+  "paymentsProject": "Projet",
+  "paymentsPaymentDate": "Date du paiement",
+  "paymentsMethod": "Mode de paiement",
+  "paymentsNote": "Note",
+  "paymentsOptional": "Facultatif",
+  "paymentsLoadingProjects": "Chargement des projets ouverts",
+  "paymentsNoOpenInvoices": "Aucune facture en attente de paiement",
+  "paymentsRecordAmount": "✓ Enregistrer {amount}",
+  "@paymentsRecordAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "paymentsInvoice": "Facture",
   "paymentsInvoiceMissing": "Cette facture est introuvable",
   "paymentsTotal": "Total",

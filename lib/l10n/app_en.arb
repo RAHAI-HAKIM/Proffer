@@ -5,6 +5,57 @@
   "sectionOverview": "Overview",
   "sectionCustomers": "Customers",
   "sectionQuotes": "Quotes",
+  "quotesDemoTitle": "Website redesign proposal",
+  "quotesNewQuotation": "New quotation",
+  "quotesSaveDraft": "Save draft",
+  "quotesPreview": "Preview quote",
+  "quotesSubtotal": "Subtotal",
+  "quotesDiscount": "Discount",
+  "quotesTotal": "Total",
+  "quotesStepDetails": "Details",
+  "quotesStepItems": "Items",
+  "quotesStepPreview": "Preview",
+  "quotesClient": "Client",
+  "quotesTitle": "Quote title",
+  "quotesTitleHint": "Website redesign proposal",
+  "quotesIssueDate": "Issue date",
+  "quotesValidUntil": "Valid until",
+  "quotesLineItems": "Line items",
+  "quotesItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@quotesItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quotesAddItem": "+ Add item",
+  "quotesAddItemEmpty": "Add at least one line item",
+  "quotesEdit": "Edit",
+  "quotesRemove": "Remove",
+  "quotesLineItemAddTitle": "Add a line item",
+  "quotesLineItemEditTitle": "Edit line item",
+  "quotesLineItemSubtitle": "Define the service and pricing",
+  "quotesQuickSelect": "Quick select",
+  "quotesQuickDesign": "Design",
+  "quotesQuickDevelopment": "Development",
+  "quotesQuickConsulting": "Consulting",
+  "quotesQuickDesignName": "UI design",
+  "quotesQuickDevelopmentName": "Development handoff",
+  "quotesQuickConsultingName": "Consulting session",
+  "quotesItemName": "Item name",
+  "quotesServiceHint": "Service or deliverable",
+  "quotesQuantity": "Quantity",
+  "quotesUnitPrice": "Unit price",
+  "quotesLineTotal": "Line total",
+  "quotesAddToQuote": "+ Add to quotation",
+  "quotesSaveItem": "Save item",
+  "quotesMarkedSent": "Quote marked as sent",
+  "quotesMarkSent": "Mark as sent",
+  "quotesSharePdf": "Share PDF",
+  "quotesFallbackClient": "Client",
+  "quotesIssued": "Issued",
+  "quotesValidUntilLabel": "Valid until",
   "quotesAccept": "Accept quote",
   "quotesReject": "Reject quote",
   "quotesAcceptedMessage": "Quote accepted",
@@ -37,6 +88,58 @@
     }
   },
   "settingsSyncNow": "Sync now",
+  "paymentsTitle": "Payments",
+  "paymentsOutstandingBalance": "Outstanding balance",
+  "paymentsInvoiceCount": "{count, plural, =1{1 invoice} other{{count} invoices}}",
+  "@paymentsInvoiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentsReceived": "Received",
+  "paymentsPending": "Pending",
+  "paymentsOverdue": "Overdue",
+  "paymentsRecordSubtitle": "Log full or partial payment",
+  "paymentsCashFlow": "Cash flow",
+  "paymentsLastSixMonths": "Last 6 months",
+  "paymentsAll": "All",
+  "paymentsUnpaidFilter": "Unpaid",
+  "paymentsPaidFilter": "Paid",
+  "paymentsNoMatchingInvoices": "No invoices match this filter",
+  "paymentsPartiallyPaid": "Partially paid",
+  "paymentsUnpaidStatus": "Unpaid",
+  "paymentsPaidUp": "Paid up",
+  "paymentsRemainingAmount": "{amount} remaining",
+  "@paymentsRemainingAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentsChooseProject": "Choose a project with an outstanding balance",
+  "paymentsAmountPositive": "Enter an amount above zero",
+  "paymentsAmountTooLarge": "Amount exceeds the outstanding balance",
+  "paymentsSheetSubtitle": "Apply payment to a customer project",
+  "paymentsRecordAction": "✓ Record payment",
+  "paymentsAmountReceived": "Amount received",
+  "paymentsProject": "Project",
+  "paymentsPaymentDate": "Payment date",
+  "paymentsMethod": "Method",
+  "paymentsNote": "Note",
+  "paymentsOptional": "Optional",
+  "paymentsLoadingProjects": "Loading open projects",
+  "paymentsNoOpenInvoices": "No open invoices to receive payment",
+  "paymentsRecordAmount": "✓ Record {amount}",
+  "@paymentsRecordAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "paymentsInvoice": "Invoice",
   "paymentsInvoiceMissing": "This invoice could not be found",
   "paymentsTotal": "Total",

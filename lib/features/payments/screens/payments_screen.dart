@@ -8,6 +8,7 @@ import '../../../core/money.dart';
 import '../../../domain/calculations.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/payments_cubit.dart';
 import '../widgets/record_payment_sheet.dart';
@@ -28,7 +29,7 @@ class PaymentsScreen extends StatelessWidget {
         children: [
           PageHeader(
             eyebrow: 'PayTrack',
-            title: 'Payments',
+            title: context.l10n.paymentsTitle,
             action: IconSquareButton(
               icon: AppIcons.download,
               onPressed: () => showComingSoon(context),
@@ -43,7 +44,7 @@ class PaymentsScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Outstanding balance',
+                        context.l10n.paymentsOutstandingBalance,
                         style: Theme.of(context).textTheme.bodyMedium
                             ?.copyWith(color: context.colors.onHeroMuted),
                       ),
@@ -58,7 +59,9 @@ class PaymentsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.chip),
                       ),
                       child: Text(
-                        '${state.openInvoices.length} ${state.openInvoices.length == 1 ? 'invoice' : 'invoices'}',
+                        context.l10n.paymentsInvoiceCount(
+                          state.openInvoices.length,
+                        ),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: context.colors.onHero,
                           letterSpacing: 0,
@@ -78,19 +81,19 @@ class PaymentsScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _HeroMetric(
-                        label: 'Received',
+                        label: context.l10n.paymentsReceived,
                         value: formatMoney(state.collectedCents),
                       ),
                     ),
                     Expanded(
                       child: _HeroMetric(
-                        label: 'Pending',
+                        label: context.l10n.paymentsPending,
                         value: formatMoney(state.pendingCents),
                       ),
                     ),
                     Expanded(
                       child: _HeroMetric(
-                        label: 'Overdue',
+                        label: context.l10n.paymentsOverdue,
                         value: formatMoney(state.overdueCents),
                         danger: true,
                       ),
@@ -110,12 +113,12 @@ class PaymentsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Record a payment',
+                        context.l10n.paymentsRecord,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Log full or partial payment',
+                        context.l10n.paymentsRecordSubtitle,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -135,12 +138,12 @@ class PaymentsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Cash flow',
+                  context.l10n.paymentsCashFlow,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Last 6 months',
+                  context.l10n.paymentsLastSixMonths,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -157,10 +160,10 @@ class PaymentsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SegmentedToggle<PaymentFilter>(
-            segments: const {
-              PaymentFilter.all: 'All',
-              PaymentFilter.unpaid: 'Unpaid',
-              PaymentFilter.paid: 'Paid',
+            segments: {
+              PaymentFilter.all: context.l10n.paymentsAll,
+              PaymentFilter.unpaid: context.l10n.paymentsUnpaidFilter,
+              PaymentFilter.paid: context.l10n.paymentsPaidFilter,
             },
             value: state.filter,
             onChanged: context.read<PaymentsCubit>().setFilter,
@@ -173,14 +176,14 @@ class PaymentsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (state.visibleInvoices.isEmpty)
-            const EmptyState(message: 'No invoices match this filter')
+            EmptyState(message: context.l10n.paymentsNoMatchingInvoices)
           else
             for (final invoice in state.visibleInvoices) ...[
               _InvoiceCard(invoice: invoice),
               const SizedBox(height: 12),
             ],
           PrimaryButton(
-            label: 'Record a payment',
+            label: context.l10n.paymentsRecord,
             icon: AppIcons.add,
             onPressed: () => showRecordPaymentSheet(context),
           ),
@@ -269,12 +272,12 @@ class _InvoiceCard extends StatelessWidget {
         : (invoice.paidCents / invoice.totalCents).clamp(0.0, 1.0);
     final overdue = invoice.isOverdue(AppClock.today);
     final (tone, statusLabel) = overdue
-        ? (ChipTone.danger, 'Overdue')
+        ? (ChipTone.danger, context.l10n.paymentsOverdue)
         : invoice.status == PaymentStatus.paid
-        ? (ChipTone.success, 'Paid')
+        ? (ChipTone.success, context.l10n.paymentsPaidFilter)
         : invoice.status == PaymentStatus.partiallyPaid
-        ? (ChipTone.warning, 'Partially paid')
-        : (ChipTone.neutral, 'Unpaid');
+        ? (ChipTone.warning, context.l10n.paymentsPartiallyPaid)
+        : (ChipTone.neutral, context.l10n.paymentsUnpaidStatus);
 
     return AppCard(
       onTap: () =>
@@ -322,14 +325,21 @@ class _InvoiceCard extends StatelessWidget {
           Row(
             children: [
               StatusChip(label: statusLabel, tone: tone),
-              const Spacer(),
-              Text(
-                invoice.remainingCents == 0
-                    ? 'Paid up'
-                    : '${formatMoney(invoice.remainingCents)} remaining',
-                style: textTheme.bodySmall?.copyWith(
-                  color: overdue ? colors.danger : colors.text,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  invoice.remainingCents == 0
+                      ? context.l10n.paymentsPaidUp
+                      : context.l10n.paymentsRemainingAmount(
+                          formatMoney(invoice.remainingCents),
+                        ),
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: overdue ? colors.danger : colors.text,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

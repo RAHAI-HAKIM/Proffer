@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 
 Future<LineItem?> showLineItemSheet(BuildContext context, {LineItem? item}) =>
     showAppSheet<LineItem>(
       context,
-      title: item == null ? 'Add a line item' : 'Edit line item',
-      subtitle: 'Define the service and pricing',
+      title: item == null
+          ? context.l10n.quotesLineItemAddTitle
+          : context.l10n.quotesLineItemEditTitle,
+      subtitle: context.l10n.quotesLineItemSubtitle,
       builder: (sheetContext) => _LineItemSheet(item: item),
     );
 
@@ -60,18 +63,18 @@ class _LineItemSheetState extends State<_LineItemSheet> {
       _unitPriceCents != null &&
       _unitPriceCents! > 0;
 
-  void _chooseQuickSelect(String value) {
+  void _chooseQuickSelect(BuildContext context, String value) {
     setState(() {
       _quickSelect = value;
       switch (value) {
         case 'Design':
-          _nameController.text = 'UI design';
+          _nameController.text = context.l10n.quotesQuickDesignName;
           _priceController.text = '';
         case 'Development':
-          _nameController.text = 'Development handoff';
+          _nameController.text = context.l10n.quotesQuickDevelopmentName;
           _priceController.text = '500';
         case 'Consulting':
-          _nameController.text = 'Consulting session';
+          _nameController.text = context.l10n.quotesQuickConsultingName;
           _priceController.text = '';
       }
     });
@@ -101,19 +104,24 @@ class _LineItemSheetState extends State<_LineItemSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel('Quick select'),
+        FieldLabel(context.l10n.quotesQuickSelect),
         ChoiceChipsRow<String>(
           options: const ['Design', 'Development', 'Consulting'],
           value: _quickSelect.isEmpty ? null : _quickSelect,
-          display: (value) => value,
-          onChanged: _chooseQuickSelect,
+          display: (value) => switch (value) {
+            'Design' => context.l10n.quotesQuickDesign,
+            'Development' => context.l10n.quotesQuickDevelopment,
+            'Consulting' => context.l10n.quotesQuickConsulting,
+            _ => value,
+          },
+          onChanged: (value) => _chooseQuickSelect(context, value),
           selectedTone: ChipTone.success,
         ),
         const SizedBox(height: 16),
         LabeledField(
-          label: 'Item name',
+          label: context.l10n.quotesItemName,
           controller: _nameController,
-          hint: 'Service or deliverable',
+          hint: context.l10n.quotesServiceHint,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
@@ -121,7 +129,7 @@ class _LineItemSheetState extends State<_LineItemSheet> {
           children: [
             Expanded(
               child: LabeledField(
-                label: 'Quantity',
+                label: context.l10n.quotesQuantity,
                 controller: _quantityController,
                 hint: '1',
                 keyboardType: TextInputType.number,
@@ -131,7 +139,7 @@ class _LineItemSheetState extends State<_LineItemSheet> {
             const SizedBox(width: 12),
             Expanded(
               child: LabeledField(
-                label: 'Unit price',
+                label: context.l10n.quotesUnitPrice,
                 controller: _priceController,
                 hint: '500',
                 keyboardType: const TextInputType.numberWithOptions(
@@ -144,12 +152,14 @@ class _LineItemSheetState extends State<_LineItemSheet> {
         ),
         const SizedBox(height: 16),
         SummaryRow(
-          label: 'Line total',
+          label: context.l10n.quotesLineTotal,
           value: formatMoney(_lineTotalCents, decimals: true),
         ),
         const SizedBox(height: 16),
         AccentButton(
-          label: item == null ? '+ Add to quotation' : 'Save item',
+          label: item == null
+              ? context.l10n.quotesAddToQuote
+              : context.l10n.quotesSaveItem,
           onPressed: _isValid ? () => _submit(context) : null,
         ),
       ],

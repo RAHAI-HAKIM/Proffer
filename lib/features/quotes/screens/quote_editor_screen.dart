@@ -24,12 +24,7 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
   final _titleController = TextEditingController();
   List<Contact> _contacts = const [];
   bool _contactsLoaded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _titleController.text = widget.quote?.title ?? 'Website redesign proposal';
-  }
+  bool _titleInitialized = false;
 
   @override
   void dispose() {
@@ -62,10 +57,16 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
   @override
   Widget build(BuildContext context) {
     _loadContacts(context);
+    final demoTitle = context.l10n.quotesDemoTitle;
+    if (!_titleInitialized) {
+      _titleController.text = widget.quote?.title ?? demoTitle;
+      _titleInitialized = true;
+    }
     return BlocProvider(
       create: (context) => QuoteEditorCubit(
         context.read<Repository<Quote>>(),
         quote: widget.quote,
+        initialTitle: demoTitle,
       ),
       child: BlocBuilder<QuoteEditorCubit, QuoteEditorState>(
         builder: (context, state) => ListView(
@@ -73,9 +74,9 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
           children: [
             PageHeader(
               eyebrow: 'QuickQuote',
-              title: 'New quotation',
+              title: context.l10n.quotesNewQuotation,
               action: SecondaryButton(
-                label: 'Save draft',
+                label: context.l10n.quotesSaveDraft,
                 onPressed: () => _saveDraft(context),
               ),
             ),
@@ -83,7 +84,7 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
             _Stepper(state: state),
             const SizedBox(height: 16),
             PrimaryButton(
-              label: 'Preview quote',
+              label: context.l10n.quotesPreview,
               onPressed: state.canPreview ? () => _preview(context) : null,
             ),
             const SizedBox(height: 16),
@@ -99,14 +100,14 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
               child: Column(
                 children: [
                   SummaryRow(
-                    label: 'Subtotal',
+                    label: context.l10n.quotesSubtotal,
                     value: formatMoney(state.subtotalCents),
                   ),
                   const SizedBox(height: 8),
-                  SummaryRow(label: 'Discount', value: '—'),
+                  SummaryRow(label: context.l10n.quotesDiscount, value: '—'),
                   const Divider(height: 24),
                   SummaryRow(
-                    label: 'Total',
+                    label: context.l10n.quotesTotal,
                     value: formatMoney(state.totalCents, decimals: true),
                   ),
                 ],
@@ -134,9 +135,9 @@ class _Stepper extends StatelessWidget {
     return Row(
       children: [
         for (final (index, label, done) in [
-          (0, 'Details', detailsDone),
-          (1, 'Items', itemsDone),
-          (2, 'Preview', false),
+          (0, context.l10n.quotesStepDetails, detailsDone),
+          (1, context.l10n.quotesStepItems, itemsDone),
+          (2, context.l10n.quotesStepPreview, false),
         ])
           Expanded(
             child: Row(
@@ -204,10 +205,13 @@ class _DetailsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Client', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            context.l10n.quotesClient,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 12),
           SelectField<Contact>(
-            label: 'Client',
+            label: context.l10n.quotesClient,
             value: selected.isEmpty ? null : selected.first,
             options: contacts,
             display: (contact) => contact.company == null
@@ -217,9 +221,9 @@ class _DetailsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           LabeledField(
-            label: 'Quote title',
+            label: context.l10n.quotesTitle,
             controller: titleController,
-            hint: 'Website redesign proposal',
+            hint: context.l10n.quotesTitleHint,
             onChanged: cubit.setTitle,
           ),
           const SizedBox(height: 12),
@@ -227,7 +231,7 @@ class _DetailsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: DateField(
-                  label: 'Issue date',
+                  label: context.l10n.quotesIssueDate,
                   value: state.issueDate,
                   onChanged: cubit.setIssueDate,
                 ),
@@ -235,7 +239,7 @@ class _DetailsCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: DateField(
-                  label: 'Valid until',
+                  label: context.l10n.quotesValidUntil,
                   value: state.validUntil,
                   onChanged: cubit.setValidUntil,
                 ),
@@ -277,24 +281,27 @@ class _ItemsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(child: Text('Line items', style: textTheme.titleMedium)),
+              Text(context.l10n.quotesLineItems, style: textTheme.titleMedium),
               Text(
-                '${state.items.length} ${state.items.length == 1 ? 'item' : 'items'}',
+                context.l10n.quotesItemCount(state.items.length),
                 style: textTheme.bodySmall,
               ),
-              const SizedBox(width: 8),
               AccentButton(
-                label: '+ Add item',
+                label: context.l10n.quotesAddItem,
                 onPressed: () => _openSheet(context),
               ),
             ],
           ),
           if (state.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: EmptyState(message: 'Add at least one line item'),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: EmptyState(message: context.l10n.quotesAddItemEmpty),
             ),
           for (var index = 0; index < state.items.length; index++) ...[
             const SizedBox(height: 12),
@@ -334,9 +341,15 @@ class _ItemsCard extends StatelessWidget {
                       cubit.removeItem(index);
                     }
                   },
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    PopupMenuItem(value: 'remove', child: Text('Remove')),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(context.l10n.quotesEdit),
+                    ),
+                    PopupMenuItem(
+                      value: 'remove',
+                      child: Text(context.l10n.quotesRemove),
+                    ),
                   ],
                 ),
               ],

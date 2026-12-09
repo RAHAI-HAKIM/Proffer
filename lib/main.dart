@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/app_services.dart';
 
-void main() => runApp(const ProfferApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final services = await AppServices.production();
+  runApp(ProfferApp(services: services));
+}

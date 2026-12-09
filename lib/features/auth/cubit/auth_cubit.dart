@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// The one-time code this version accepts. A real code needs an SMS gateway,
 /// which arrives with the backend in the final release.
 const demoCode = '123456';
@@ -17,18 +19,20 @@ String _compact(String? value) =>
     (value ?? '').trim().replaceAll(RegExp(r'[\s().-]'), '');
 
 /// Digits only, with an optional leading "+", 8 to 15 of them.
-String? validatePhone(String? value) {
+String? validatePhone(String? value, {AppLocalizations? l10n}) {
   final phone = _compact(value);
-  if (phone.isEmpty) return 'Enter your phone number';
+  if (phone.isEmpty) return l10n?.authEnterPhone ?? 'Enter your phone number';
   return RegExp(r'^\+?\d{8,15}$').hasMatch(phone)
       ? null
-      : 'Enter a valid phone number';
+      : l10n?.authValidPhone ?? 'Enter a valid phone number';
 }
 
-String? validateCode(String? value) {
+String? validateCode(String? value, {AppLocalizations? l10n}) {
   final code = _compact(value);
-  if (code.isEmpty) return 'Enter the 6-digit code';
-  return RegExp(r'^\d{6}$').hasMatch(code) ? null : 'The code has 6 digits';
+  if (code.isEmpty) return l10n?.authCodeRequired ?? 'Enter the 6-digit code';
+  return RegExp(r'^\d{6}$').hasMatch(code)
+      ? null
+      : l10n?.authCodeSixDigits ?? 'The code has 6 digits';
 }
 
 /// Holds the signed-in account. The releases swap how the code is checked and

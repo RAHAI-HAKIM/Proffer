@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proffer/features/auth/cubit/auth_cubit.dart';
 import 'package:proffer/features/auth/screens/login_screen.dart';
+import 'package:proffer/l10n/app_localizations.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
 import '../support/test_support.dart';
@@ -16,6 +17,11 @@ Future<AuthCubit> _pumpLogin(WidgetTester tester, {bool small = false}) async {
     BlocProvider.value(
       value: cubit,
       child: MaterialApp(
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: buildAppTheme(Brightness.light),
         darkTheme: buildAppTheme(Brightness.dark),
         home: const LoginScreen(),

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/widgets.dart';
+import '../../../l10n/l10n.dart';
 import '../cubit/auth_cubit.dart';
 
 /// Sign in with a phone number, then the one-time code sent to it.
@@ -40,7 +41,9 @@ class _LoginScreenState extends State<LoginScreen> {
       phone: _phone.text,
       code: _code.text,
     );
-    if (!signedIn) setState(() => _codeError = 'That code is not right');
+    if (!signedIn) {
+      setState(() => _codeError = context.l10n.authIncorrectCode);
+    }
   }
 
   void _changeNumber() => setState(() {
@@ -53,6 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final overlay = Theme.of(context).brightness == Brightness.light
         ? SystemUiOverlayStyle.dark
         : SystemUiOverlayStyle.light;
@@ -78,15 +82,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     const _Brand(),
                     const SizedBox(height: 40),
                     Text(
-                      _codeSent ? 'Enter your code' : 'Welcome back',
+                      _codeSent ? l10n.authEnterCode : l10n.authWelcomeBack,
                       style: textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _codeSent
-                          ? 'We sent a 6-digit code to your phone.'
-                          : 'Sign in with your phone number to see your '
-                                'leads, quotes and payments.',
+                          ? l10n.authCodeDescription
+                          : l10n.authPhoneDescription,
                       style: textTheme.bodyMedium?.copyWith(
                         color: colors.textMuted,
                       ),
@@ -99,11 +102,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           if (!_codeSent)
                             LabeledField(
-                              label: 'Phone number',
+                              label: l10n.authPhoneLabel,
                               controller: _phone,
-                              hint: '+1 555 000 000',
+                              hint: l10n.authPhoneHint,
                               keyboardType: TextInputType.phone,
-                              validator: validatePhone,
+                              validator: (value) =>
+                                  validatePhone(value, l10n: l10n),
                             )
                           else ...[
                             _NumberCard(
@@ -112,11 +116,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 16),
                             LabeledField(
-                              label: 'One-time code',
+                              label: l10n.authCodeLabel,
                               controller: _code,
-                              hint: '000000',
+                              hint: l10n.authCodeHint,
                               keyboardType: TextInputType.number,
-                              validator: validateCode,
+                              validator: (value) =>
+                                  validateCode(value, l10n: l10n),
                               onChanged: (_) {
                                 if (_codeError != null) {
                                   setState(() => _codeError = null);
@@ -135,7 +140,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                           const SizedBox(height: 20),
                           PrimaryButton(
-                            label: _codeSent ? 'Sign in' : 'Send code',
+                            label: _codeSent
+                                ? l10n.authSignIn
+                                : l10n.authSendCode,
                             onPressed: _submit,
                           ),
                         ],
@@ -144,9 +151,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 20),
                     Text(
                       _codeSent
-                          ? 'Demo version: the code is $demoCode.'
-                          : 'Demo version: no SMS is sent. Use the code '
-                                '$demoCode on the next step.',
+                          ? l10n.authDemoCode(demoCode)
+                          : l10n.authDemoCodeSent(demoCode),
                       textAlign: TextAlign.center,
                       style: textTheme.bodySmall,
                     ),
@@ -184,7 +190,7 @@ class _Brand extends StatelessWidget {
         Container(width: 28, height: 2, color: colors.text),
         const SizedBox(height: 12),
         Text(
-          'Freelance, organized.',
+          context.l10n.headerTagline,
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(color: colors.textMuted),
         ),
@@ -223,7 +229,7 @@ class _NumberCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Code sent to', style: textTheme.bodySmall),
+                Text(context.l10n.authCodeSentTo, style: textTheme.bodySmall),
                 Text(
                   phone,
                   maxLines: 1,
@@ -240,7 +246,7 @@ class _NumberCard extends StatelessWidget {
               textStyle: textTheme.labelLarge,
               minimumSize: const Size(0, AppSizes.minTapTarget),
             ),
-            child: const Text('Change'),
+            child: Text(context.l10n.authChangePhone),
           ),
         ],
       ),

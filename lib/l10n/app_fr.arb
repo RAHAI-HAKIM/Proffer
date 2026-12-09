@@ -5,6 +5,19 @@
   "sectionOverview": "Vue d’ensemble",
   "sectionCustomers": "Clients",
   "sectionQuotes": "Devis",
+  "quotesDrafts": "Brouillons",
+  "quotesSent": "Envoyés",
+  "quotesAccepted": "Acceptés",
+  "quotesRejected": "Refusés",
+  "quotesNew": "Nouveau devis",
+  "quotesEmpty": "Aucun devis {status} pour le moment",
+  "@quotesEmpty": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "sectionPayments": "Paiements",
   "settingsTitle": "Paramètres",
   "settingsSubtitle": "Apparence et compte",

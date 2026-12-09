@@ -67,7 +67,7 @@ class FirestoreSyncService implements SyncService {
     _uid = uid;
     _setStatus(SyncState.syncing);
     try {
-      await _syncWithRemote(uid);
+      await _syncWithRemote(uid, seedIfEmpty: true);
     } on Object catch (_) {
       _reportError();
     }
@@ -90,7 +90,7 @@ class FirestoreSyncService implements SyncService {
     return _pendingSync;
   }
 
-  Future<void> _syncWithRemote(String uid) async {
+  Future<void> _syncWithRemote(String uid, {bool seedIfEmpty = false}) async {
     await store.saveUser(uid, const {});
     var localCount = 0;
     var remoteCount = 0;
@@ -118,7 +118,7 @@ class FirestoreSyncService implements SyncService {
       }
     }
 
-    if (localCount == 0 && remoteCount == 0) {
+    if (seedIfEmpty && localCount == 0 && remoteCount == 0) {
       await seedDemoData(repositories);
     }
     await _pushLocalChanges(uid);

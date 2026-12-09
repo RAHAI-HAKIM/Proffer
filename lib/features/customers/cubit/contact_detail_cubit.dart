@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/clock.dart';
 import '../../../data/app_repositories.dart';
 import '../../../data/contact_rules.dart';
 import '../../../domain/models.dart';
@@ -31,8 +32,8 @@ class ContactDetailState {
 
 enum DeleteResult { deleted, inUse }
 
-/// One contact with everything attached to it. Edit and delete go through
-/// here.
+/// One contact with everything attached to it. Edit, delete and convert go
+/// through here.
 class ContactDetailCubit extends Cubit<ContactDetailState> {
   ContactDetailCubit({required this.contactId, required this.repositories})
     : super(const ContactDetailState()) {
@@ -95,6 +96,13 @@ class ContactDetailCubit extends Cubit<ContactDetailState> {
     return DeleteResult.deleted;
   }
 
+  /// A lead becomes a client; its lead-only fields are cleared.
+  Future<void> convertToClient() async {
+    final contact = state.contact;
+    if (contact == null || contact.type == ContactType.client) return;
+    await repositories.contacts.save(convertLead(contact, AppClock.now()));
+  }
+
   @override
   Future<void> close() async {
     for (final sub in _subs) {
@@ -112,3 +120,18 @@ List<FollowUp> sortFollowUps(Iterable<FollowUp> followUps) {
     ..sort((a, b) => b.completedAt!.compareTo(a.completedAt!));
   return [...open, ...done];
 }
+
+/// `copyWith` cannot clear fields, so the client is built in full.
+Contact convertLead(Contact lead, DateTime now) => Contact(
+  id: lead.id,
+  type: ContactType.client,
+  name: lead.name,
+  company: lead.company,
+  email: lead.email,
+  phone: lead.phone,
+  service: lead.service,
+  budgetCents: lead.budgetCents,
+  notes: lead.notes,
+  createdAt: lead.createdAt,
+  updatedAt: now,
+);

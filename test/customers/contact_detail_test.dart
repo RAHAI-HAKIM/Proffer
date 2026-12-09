@@ -55,6 +55,17 @@ void main() {
       await elias.load();
       expect(elias.state.contact, isNull);
     });
+
+    test('converting a lead clears its lead-only fields', () async {
+      final leo = await open('l05');
+      await leo.convertToClient();
+      final client = (await repos.contacts.getById('l05'))!;
+      expect(client.type, ContactType.client);
+      expect(client.stage, isNull);
+      expect(client.plannedStatus, isNull);
+      expect(client.updatedAt, DateTime(2026, 6, 24, 9));
+      expect(client.createdAt, DateTime(2026, 6, 19));
+    });
   });
 
   test('editing can clear a field and keeps id, type and creation date', () {
@@ -121,6 +132,7 @@ void main() {
       await openMaya(tester);
       expect(find.text('Northstar Studio'), findsOneWidget);
       expect(find.text('Website redesign'), findsWidgets);
+      expect(find.text('Convert to client'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -156,6 +168,18 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(ContactDetailScreen), findsOneWidget);
+    });
+
+    testWidgets('converting moves the lead to Clients', (tester) async {
+      await openMaya(tester);
+      await tester.ensureVisible(find.text('Convert to client'));
+      await tester.tap(find.text('Convert to client'));
+      await tester.pumpAndSettle();
+      expect(find.text('Convert to client'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('11'), findsOneWidget); // leads
+      expect(find.text('9'), findsOneWidget); // clients
     });
   });
 }

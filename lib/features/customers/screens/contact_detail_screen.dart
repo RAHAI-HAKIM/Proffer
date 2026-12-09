@@ -12,7 +12,7 @@ import '../widgets/add_contact_sheet.dart';
 import '../widgets/customer_labels.dart';
 
 /// Everything about one lead or client: details, quotes and projects,
-/// and the edit and delete actions.
+/// and the edit, delete and convert actions.
 class ContactDetailScreen extends StatelessWidget {
   const ContactDetailScreen({super.key, required this.contactId});
 
@@ -72,6 +72,15 @@ class _ContactDetailView extends StatelessWidget {
     }
   }
 
+  Future<void> _convert(BuildContext context, Contact contact) async {
+    final message = context.l10n.customersConverted(contact.name);
+    final messenger = ScaffoldMessenger.of(context);
+    await context.read<ContactDetailCubit>().convertToClient();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -111,6 +120,8 @@ class _ContactDetailView extends StatelessWidget {
             ],
           );
         }
+        final isLead = contact.type == ContactType.lead;
+
         return ListView(
           padding: const EdgeInsets.all(AppSizes.pagePadding),
           children: [
@@ -129,6 +140,14 @@ class _ContactDetailView extends StatelessWidget {
             const SizedBox(height: 10),
             _QuotesProjectsCard(quotes: state.quotes, projects: state.projects),
             const SizedBox(height: 24),
+            if (isLead) ...[
+              PrimaryButton(
+                label: l10n.customersConvert,
+                icon: AppIcons.checkCircle,
+                onPressed: () => _convert(context, contact),
+              ),
+              const SizedBox(height: 10),
+            ],
             Row(
               children: [
                 Expanded(

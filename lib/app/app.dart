@@ -19,13 +19,9 @@ import 'theme/app_theme.dart';
 import 'theme_cubit.dart';
 
 class ProfferApp extends StatelessWidget {
-  const ProfferApp({super.key, this.services, this.signedInAs});
+  const ProfferApp({super.key, this.services});
 
   final AppServices? services;
-
-  /// Starts already signed in as this phone number (used by tests). Null shows
-  /// the sign-in screen first.
-  final String? signedInAs;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +57,7 @@ class ProfferApp extends StatelessWidget {
           BlocProvider(create: (_) => ShellCubit()),
           BlocProvider(create: (_) => ThemeCubit(appServices.settings)),
           BlocProvider(create: (_) => LanguageCubit(appServices.settings)),
-          BlocProvider(create: (_) => AuthCubit(signedInAs: signedInAs)),
+          BlocProvider(create: (_) => AuthCubit(appServices.auth)),
         ],
         child: BlocBuilder<ThemeCubit, ThemeMode>(
           builder: (context, themeMode) =>

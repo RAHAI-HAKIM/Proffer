@@ -59,7 +59,7 @@ class ProfferApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => ShellCubit()),
-          BlocProvider(create: (_) => ThemeCubit()),
+          BlocProvider(create: (_) => ThemeCubit(appServices.settings)),
           BlocProvider(create: (_) => LanguageCubit(appServices.settings)),
           BlocProvider(create: (_) => AuthCubit(signedInAs: signedInAs)),
         ],

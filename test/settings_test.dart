@@ -100,7 +100,8 @@ void main() {
   ) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await _pumpApp(tester);
+    final services = AppServices.fake();
+    await _pumpApp(tester, services: services);
 
     await _openSettings(tester);
     expect(
@@ -113,9 +114,21 @@ void main() {
       findsOneWidget,
     );
     await _tap(tester, find.text('Light'));
+    expect(services.settings.themeMode, ThemeMode.light);
 
     await _tap(tester, find.text('Payments').last);
     expect(find.byType(PaymentsScreen), findsOneWidget);
+    expect(_brightness(tester), Brightness.light);
+  });
+
+  testWidgets('the saved theme is applied when the app starts', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final services = AppServices.fake();
+    await services.settings.setThemeMode(ThemeMode.light);
+
+    await _pumpApp(tester, services: services);
+
     expect(_brightness(tester), Brightness.light);
   });
 

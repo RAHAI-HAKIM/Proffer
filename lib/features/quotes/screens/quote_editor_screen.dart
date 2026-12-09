@@ -11,7 +11,9 @@ import '../widgets/add_line_item_sheet.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the name.
 class QuoteEditorScreen extends StatefulWidget {
-  const QuoteEditorScreen({super.key});
+  const QuoteEditorScreen({super.key, this.quote});
+
+  final Quote? quote;
 
   @override
   State<QuoteEditorScreen> createState() => _QuoteEditorScreenState();
@@ -20,6 +22,7 @@ class QuoteEditorScreen extends StatefulWidget {
 class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
   final _titleController = TextEditingController();
   List<Contact> _contacts = const [];
+  bool _contactsLoaded = false;
 
   @override
   void initState() {
@@ -34,7 +37,8 @@ class _QuoteEditorScreenState extends State<QuoteEditorScreen> {
   }
 
   Future<void> _loadContacts(BuildContext context) async {
-    if (_contacts.isNotEmpty) return;
+    if (_contactsLoaded) return;
+    _contactsLoaded = true;
     final contacts = await context.read<Repository<Contact>>().getAll();
     if (!mounted) return;
     setState(() => _contacts = contacts);

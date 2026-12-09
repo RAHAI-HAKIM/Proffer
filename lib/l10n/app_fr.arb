@@ -1,0 +1,62 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Proffer",
+  "headerTagline": "Le freelance, organisé.",
+  "sectionOverview": "Vue d’ensemble",
+  "sectionCustomers": "Clients",
+  "sectionQuotes": "Devis",
+  "sectionPayments": "Paiements",
+  "settingsTitle": "Paramètres",
+  "settingsSubtitle": "Apparence et compte",
+  "settingsAppearance": "Apparence",
+  "settingsLanguage": "Langue",
+  "settingsSystemLanguage": "Langue du système",
+  "settingsEnglish": "English",
+  "settingsFrench": "Français",
+  "settingsSystemTheme": "Par défaut",
+  "settingsFollowsPhone": "Suit les réglages du téléphone",
+  "settingsLightTheme": "Clair",
+  "settingsLightHint": "Lumineux et épuré",
+  "settingsDarkTheme": "Sombre",
+  "settingsDarkHint": "Confortable le soir",
+  "settingsAccount": "Compte",
+  "settingsSignedIn": "Connecté",
+  "settingsSignOut": "Se déconnecter",
+  "settingsButtonLabel": "Paramètres",
+  "settingsSyncStatus": "Synchronisation cloud",
+  "settingsPushNotifications": "Notifications push",
+  "authWelcomeBack": "Bon retour",
+  "authEnterCode": "Saisissez votre code",
+  "authPhoneDescription": "Connectez-vous avec votre numéro de téléphone pour retrouver vos prospects, devis et paiements.",
+  "authCodeDescription": "Un code à 6 chiffres a été envoyé sur votre téléphone.",
+  "authPhoneLabel": "Numéro de téléphone",
+  "authPhoneHint": "+33 6 00 00 00 00",
+  "authCodeLabel": "Code à usage unique",
+  "authCodeHint": "000000",
+  "authSignIn": "Se connecter",
+  "authSendCode": "Envoyer le code",
+  "authDemoCodeSent": "Version démo : aucun SMS n’est envoyé. Utilisez le code {code} à l’étape suivante.",
+  "@authDemoCodeSent": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authDemoCode": "Version démo : le code est {code}.",
+  "@authDemoCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authIncorrectCode": "Ce code est incorrect",
+  "authCodeSentTo": "Code envoyé au",
+  "authChangePhone": "Modifier",
+  "authEnterPhone": "Saisissez votre numéro de téléphone",
+  "authValidPhone": "Saisissez un numéro de téléphone valide",
+  "authCodeRequired": "Saisissez le code à 6 chiffres",
+  "authCodeSixDigits": "Le code doit contenir 6 chiffres",
+  "comingSoon": "Bientôt disponible"
+}

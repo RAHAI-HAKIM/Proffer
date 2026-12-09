@@ -85,12 +85,16 @@ class FirestoreSyncService implements SyncService {
     if (uid == null) return Future<void>.value();
     _setStatus(SyncState.syncing);
     _pendingSync = _pendingSync
-        .then((_) => _pushLocalChanges(uid))
+        .then((_) {
+          store.beginSync();
+          return _pushLocalChanges(uid);
+        })
         .catchError((Object _) => _reportError());
     return _pendingSync;
   }
 
   Future<void> _syncWithRemote(String uid, {bool seedIfEmpty = false}) async {
+    store.beginSync();
     await store.saveUser(uid, const {});
     var localCount = 0;
     var remoteCount = 0;
@@ -171,7 +175,10 @@ class FirestoreSyncService implements SyncService {
         ..addAll(currentIds);
     }
     if (_uid == uid) {
-      _setStatus(SyncState.idle, lastSynced: DateTime.now());
+      _setStatus(
+        store.isOffline ? SyncState.offline : SyncState.idle,
+        lastSynced: DateTime.now(),
+      );
     }
   }
 
@@ -187,7 +194,7 @@ class FirestoreSyncService implements SyncService {
   }
 
   void _reportError() {
-    _setStatus(SyncState.error);
+    _setStatus(store.isOffline ? SyncState.offline : SyncState.error);
   }
 
   void _setStatus(SyncState state, {DateTime? lastSynced}) {

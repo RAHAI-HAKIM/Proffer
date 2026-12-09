@@ -89,6 +89,21 @@ void main() {
         await service.stop();
       },
     );
+
+    test('an offline store reports offline after syncing local data', () async {
+      final repositories = _repositories();
+      final store = _FakeSyncStore()..offline = true;
+      final service = FirestoreSyncService(
+        repositories: repositories,
+        store: store,
+      );
+
+      await service.start('user-1');
+
+      expect((await repositories.contacts.getAll()), isNotEmpty);
+      expect((await service.status.first).state, SyncState.offline);
+      await service.stop();
+    });
   });
 }
 
@@ -107,8 +122,15 @@ AppRepositories _repositories({
 );
 
 class _FakeSyncStore implements SyncStore {
+  bool offline = false;
   final users = <String, Map<String, Object?>>{};
   final documents = <String, Map<String, Map<String, Object?>>>{};
+
+  @override
+  bool get isOffline => offline;
+
+  @override
+  void beginSync() {}
 
   @override
   Future<Map<String, Object?>?> getUser(String uid) async => users[uid];

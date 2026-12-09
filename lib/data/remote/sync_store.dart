@@ -1,4 +1,6 @@
 abstract interface class SyncStore {
+  bool get isOffline;
+  void beginSync();
   Future<Map<String, Object?>?> getUser(String uid);
   Future<void> saveUser(String uid, Map<String, Object?> data);
   Future<List<Map<String, Object?>>> getDocuments(

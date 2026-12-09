@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../data/app_database.dart';
 import '../data/app_repositories.dart';
 import '../data/in_memory_repository.dart';
@@ -49,7 +51,7 @@ class AppServices {
     }
     return AppServices(
       repositories: repositories,
-      auth: FakeAuthService(),
+      auth: FirebaseAuthService(FirebaseAuth.instance),
       sync: NoopSyncService(),
       push: NoopPushService(),
       settings: settings,

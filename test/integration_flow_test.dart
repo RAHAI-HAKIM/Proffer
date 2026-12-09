@@ -131,6 +131,7 @@ void main() {
     expect(_tile(tester, 'Open quotes'), 5);
 
     await _tab(tester, 'Quotes');
+    await _tap(tester, find.text('New quote'));
     expect(find.text(r'$2,500.00'), findsOneWidget);
 
     // Add a $500 line item.
@@ -148,7 +149,8 @@ void main() {
 
     await _tap(tester, find.text('Mark as sent'));
     expect(find.text('Quote marked as sent'), findsOneWidget);
-    expect(find.text('Sent'), findsOneWidget);
+    expect(find.text('Accept quote'), findsOneWidget);
+    expect(find.text('Reject quote'), findsOneWidget);
 
     await _tap(tester, _button(AppIcons.back));
     await _tab(tester, 'Overview');
@@ -252,6 +254,9 @@ void main() {
       Future<void> sheet(String tab, Finder opener, String title) async {
         await _tab(tester, tab);
         await _scrollToTop(tester);
+        if (tab == 'Quotes') {
+          await _tap(tester, find.text('New quote'));
+        }
         await _tap(tester, opener);
         final heading = find.descendant(
           of: find.byType(BottomSheet),

@@ -7,8 +7,8 @@ import 'package:proffer/features/customers/screens/customers_screen.dart';
 import 'package:proffer/features/dashboard/screens/dashboard_screen.dart';
 import 'package:proffer/features/follow_ups/screens/follow_ups_screen.dart';
 import 'package:proffer/features/payments/screens/payments_screen.dart';
-import 'package:proffer/features/quotes/screens/quote_editor_screen.dart';
 import 'package:proffer/features/quotes/screens/quote_preview_screen.dart';
+import 'package:proffer/features/quotes/screens/quotes_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
 import 'support/test_support.dart';
@@ -60,7 +60,7 @@ void main() {
 
     for (final (label, screen) in [
       ('Customers', CustomersScreen),
-      ('Quotes', QuoteEditorScreen),
+      ('Quotes', QuotesScreen),
       ('Payments', PaymentsScreen),
       ('Overview', DashboardScreen),
     ]) {
@@ -90,6 +90,7 @@ void main() {
     await _pumpApp(tester);
     await _tap(tester, find.text('Quotes'));
 
+    await _tap(tester, find.text('New quote'));
     await _tap(tester, find.text('Preview quote'));
     expect(find.byType(QuotePreviewScreen), findsOneWidget);
     expect(find.text('Website redesign proposal'), findsWidgets);

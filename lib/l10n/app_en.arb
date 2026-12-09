@@ -24,6 +24,18 @@
       }
     }
   },
+  "paymentsInvoice": "Invoice",
+  "paymentsInvoiceMissing": "This invoice could not be found",
+  "paymentsTotal": "Total",
+  "paymentsPaid": "Paid",
+  "paymentsRemaining": "Remaining",
+  "paymentsHistory": "Payment history",
+  "paymentsNoHistory": "No payments recorded yet",
+  "paymentsRecord": "Record a payment",
+  "paymentsMethodBankTransfer": "Bank transfer",
+  "paymentsMethodCash": "Cash",
+  "paymentsMethodCard": "Card",
+  "paymentsMethodOther": "Other",
   "sectionPayments": "Payments",
   "settingsTitle": "Settings",
   "settingsSubtitle": "Appearance and account",

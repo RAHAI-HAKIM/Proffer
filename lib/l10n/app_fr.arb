@@ -24,6 +24,18 @@
       }
     }
   },
+  "paymentsInvoice": "Facture",
+  "paymentsInvoiceMissing": "Cette facture est introuvable",
+  "paymentsTotal": "Total",
+  "paymentsPaid": "Payé",
+  "paymentsRemaining": "Restant",
+  "paymentsHistory": "Historique des paiements",
+  "paymentsNoHistory": "Aucun paiement enregistré",
+  "paymentsRecord": "Enregistrer un paiement",
+  "paymentsMethodBankTransfer": "Virement bancaire",
+  "paymentsMethodCash": "Espèces",
+  "paymentsMethodCard": "Carte",
+  "paymentsMethodOther": "Autre",
   "sectionPayments": "Paiements",
   "settingsTitle": "Paramètres",
   "settingsSubtitle": "Apparence et compte",

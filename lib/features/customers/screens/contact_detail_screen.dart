@@ -7,6 +7,7 @@ import '../../../data/app_repositories.dart';
 import '../../../domain/models.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../follow_ups/widgets/follow_up_sheet.dart';
 import '../cubit/contact_detail_cubit.dart';
 import '../widgets/add_contact_sheet.dart';
 import '../widgets/customer_labels.dart';
@@ -72,6 +73,20 @@ class _ContactDetailView extends StatelessWidget {
     }
   }
 
+  Future<void> _addFollowUp(BuildContext context, Contact contact) async {
+    final cubit = context.read<ContactDetailCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final input = await showFollowUpSheet(context, contactName: contact.name);
+    if (input == null) return;
+    await cubit.addFollowUp(input.dueDate, input.note);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.followUpsAdded(formatDate(input.dueDate)))),
+      );
+  }
+
   Future<void> _convert(BuildContext context, Contact contact) async {
     final message = context.l10n.customersConverted(contact.name);
     final messenger = ScaffoldMessenger.of(context);
@@ -133,6 +148,15 @@ class _ContactDetailView extends StatelessWidget {
             const SizedBox(height: 10),
             _DetailsCard(contact: contact),
             const SizedBox(height: 24),
+            _SectionHeader(
+              title: l10n.followUpsSectionTitle,
+              action: SecondaryButton(
+                label: l10n.followUpsAdd,
+                icon: AppIcons.add,
+                onPressed: () => _addFollowUp(context, contact),
+              ),
+            ),
+            const SizedBox(height: 24),
             Text(
               l10n.customersQuotesProjectsTitle,
               style: textTheme.titleMedium,
@@ -171,6 +195,27 @@ class _ContactDetailView extends StatelessWidget {
       },
     );
   }
+}
+
+/// A section title with an optional button on the right.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.action});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        ?action,
+      ],
+    ),
+  );
 }
 
 /// Avatar, type or stage chip, "company · service" and the date added.

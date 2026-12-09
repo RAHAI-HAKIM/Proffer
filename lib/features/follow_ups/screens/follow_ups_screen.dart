@@ -2,10 +2,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models.dart';
+import '../../../core/dates.dart';
 import '../../../domain/repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/follow_ups_cubit.dart';
 import '../widgets/follow_up_card.dart';
+import '../widgets/follow_up_sheet.dart';
 
 /// Pushed screen: open follow-ups grouped by overdue, today and upcoming.
 class FollowUpsScreen extends StatelessWidget {
@@ -20,6 +23,28 @@ class FollowUpsScreen extends StatelessWidget {
     child: BlocBuilder<FollowUpsCubit, FollowUpsState>(
       builder: (context, state) {
         final textTheme = Theme.of(context).textTheme;
+
+        Future<void> reschedule(FollowUpRow row) async {
+          final cubit = context.read<FollowUpsCubit>();
+          final messenger = ScaffoldMessenger.of(context);
+          final l10n = context.l10n;
+          final input = await showFollowUpSheet(
+            context,
+            contactName: row.contact.name,
+            existing: row.followUp,
+          );
+          if (input == null) return;
+          await cubit.reschedule(row.followUp, input.dueDate);
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  l10n.followUpsRescheduled(formatDate(input.dueDate)),
+                ),
+              ),
+            );
+        }
 
         List<Widget> group(
           String title,
@@ -39,12 +64,25 @@ class FollowUpsScreen extends StatelessWidget {
                   overdue: overdue,
                   action: row.followUp.isDone
                       ? null
-                      : SecondaryButton(
-                          label: 'Done',
-                          icon: AppIcons.check,
-                          onPressed: () => context
-                              .read<FollowUpsCubit>()
-                              .markDone(row.followUp),
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Tooltip(
+                              message: context.l10n.followUpsReschedule,
+                              child: IconSquareButton(
+                                icon: AppIcons.calendar,
+                                onPressed: () => reschedule(row),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SecondaryButton(
+                              label: 'Done',
+                              icon: AppIcons.check,
+                              onPressed: () => context
+                                  .read<FollowUpsCubit>()
+                                  .markDone(row.followUp),
+                            ),
+                          ],
                         ),
                 ),
               ),

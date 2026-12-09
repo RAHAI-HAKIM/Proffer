@@ -3,8 +3,23 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/dates.dart';
+import '../../../core/ids.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+
+/// A new open follow-up for [contactId].
+FollowUp newFollowUp(
+  String contactId,
+  DateTime dueDate,
+  String? note, {
+  String Function() makeId = newId,
+}) => FollowUp(
+  id: makeId(),
+  contactId: contactId,
+  dueDate: dateOnly(dueDate),
+  note: note,
+);
 
 /// A follow-up with its contact.
 class FollowUpRow {
@@ -106,6 +121,10 @@ class FollowUpsCubit extends Cubit<FollowUpsState> {
   /// Sets `completedAt`; every screen listening refreshes.
   Future<void> markDone(FollowUp followUp) =>
       followUps.save(followUp.copyWith(completedAt: AppClock.now()));
+
+  /// Moves the due date; a past one is refused by the sheet.
+  Future<void> reschedule(FollowUp followUp, DateTime dueDate) =>
+      followUps.save(followUp.copyWith(dueDate: dateOnly(dueDate)));
 
   @override
   Future<void> close() async {

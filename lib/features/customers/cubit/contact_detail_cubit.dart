@@ -6,6 +6,7 @@ import '../../../core/clock.dart';
 import '../../../data/app_repositories.dart';
 import '../../../data/contact_rules.dart';
 import '../../../domain/models.dart';
+import '../../follow_ups/cubit/follow_ups_cubit.dart';
 
 class ContactDetailState {
   const ContactDetailState({
@@ -94,6 +95,13 @@ class ContactDetailCubit extends Cubit<ContactDetailState> {
       return DeleteResult.inUse;
     }
     return DeleteResult.deleted;
+  }
+
+  /// Adds an open follow-up for this contact.
+  Future<FollowUp> addFollowUp(DateTime dueDate, String? note) async {
+    final followUp = newFollowUp(contactId, dueDate, note);
+    await repositories.followUps.save(followUp);
+    return followUp;
   }
 
   /// A lead becomes a client; its lead-only fields are cleared.

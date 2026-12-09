@@ -25,61 +25,77 @@ class FollowUpCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final f = row.followUp;
     final done = f.completedAt;
+    // On narrow cards the actions go below the text, so the date fits.
     return AppCard(
       padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          InitialsAvatar(name: row.contact.name),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  row.contact.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(fontSize: 15),
-                ),
-                if (f.note case final note?)
-                  Text(
-                    note,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colors.textMuted,
-                    ),
-                  ),
-                const SizedBox(height: 3),
-                Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = action != null && constraints.maxWidth < 330;
+          final content = Row(
+            children: [
+              InitialsAvatar(name: row.contact.name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppIcon(
-                      done != null ? AppIcons.checkCircle : AppIcons.calendar,
-                      size: 15,
-                      color: overdue ? colors.danger : colors.textMuted,
+                    Text(
+                      row.contact.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(fontSize: 15),
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        done != null
-                            ? 'Done ${formatDate(done)}'
-                            : 'Due ${formatDate(f.dueDate)}',
-                        maxLines: 1,
+                    if (f.note case final note?)
+                      Text(
+                        note,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: overdue
-                            ? textTheme.labelMedium?.copyWith(
-                                color: colors.danger,
-                              )
-                            : textTheme.bodySmall,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colors.textMuted,
+                        ),
                       ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        AppIcon(
+                          done != null
+                              ? AppIcons.checkCircle
+                              : AppIcons.calendar,
+                          size: 15,
+                          color: overdue ? colors.danger : colors.textMuted,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            done != null
+                                ? 'Done ${formatDate(done)}'
+                                : 'Due ${formatDate(f.dueDate)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: overdue
+                                ? textTheme.labelMedium?.copyWith(
+                                    color: colors.danger,
+                                  )
+                                : textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
+              ),
+              if (action != null && !stacked) ...[
+                const SizedBox(width: 8),
+                action!,
               ],
-            ),
-          ),
-          if (action != null) ...[const SizedBox(width: 8), action!],
-        ],
+            ],
+          );
+          if (!stacked) return content;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [content, const SizedBox(height: 10), action!],
+          );
+        },
       ),
     );
   }

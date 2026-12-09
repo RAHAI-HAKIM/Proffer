@@ -99,6 +99,27 @@ NewContactRecords buildContactRecords(
   );
 }
 
+/// The edited [existing] contact, built in full because `copyWith` cannot
+/// clear a field. Its id, type, stage and creation date are kept.
+Contact updateContactFromDraft(Contact existing, ContactDraft d, DateTime now) {
+  final isLead = existing.type == ContactType.lead;
+  return Contact(
+    id: existing.id,
+    type: existing.type,
+    name: d.name.trim(),
+    company: _clean(d.company),
+    email: _clean(d.email),
+    phone: _clean(d.phone),
+    service: _clean(d.service),
+    budgetCents: isLead ? d.priceCents : existing.budgetCents,
+    stage: existing.stage,
+    plannedStatus: isLead ? d.status : null,
+    notes: _clean(d.history),
+    createdAt: existing.createdAt,
+    updatedAt: now,
+  );
+}
+
 String? validateName(String? value) =>
     _clean(value) == null ? 'Enter a name' : null;
 
@@ -142,5 +163,15 @@ class AddContactCubit extends Cubit<bool> {
     if (records.project case final p?) await projects.save(p);
     if (!isClosed) emit(false);
     return records;
+  }
+
+  /// Saves the edited contact; follow-ups and projects are left alone.
+  Future<Contact?> update(Contact existing, ContactDraft draft) async {
+    if (state) return null;
+    emit(true);
+    final contact = updateContactFromDraft(existing, draft, AppClock.now());
+    await contacts.save(contact);
+    if (!isClosed) emit(false);
+    return contact;
   }
 }

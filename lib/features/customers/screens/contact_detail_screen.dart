@@ -8,9 +8,11 @@ import '../../../domain/models.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/contact_detail_cubit.dart';
+import '../widgets/add_contact_sheet.dart';
 import '../widgets/customer_labels.dart';
 
-/// Everything about one lead or client: details, quotes and projects.
+/// Everything about one lead or client: details, quotes and projects,
+/// and the edit and delete actions.
 class ContactDetailScreen extends StatelessWidget {
   const ContactDetailScreen({super.key, required this.contactId});
 
@@ -28,6 +30,47 @@ class ContactDetailScreen extends StatelessWidget {
 
 class _ContactDetailView extends StatelessWidget {
   const _ContactDetailView();
+
+  Future<void> _delete(BuildContext context, Contact contact) async {
+    final l10n = context.l10n;
+    final cubit = context.read<ContactDetailCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final confirmed = await showAppSheet<bool>(
+      context,
+      title: l10n.customersDeleteTitle(contact.name),
+      subtitle: l10n.customersDeleteMessage,
+      builder: (sheetContext) => Row(
+        children: [
+          Expanded(
+            child: SecondaryButton(
+              label: l10n.customersCancel,
+              onPressed: () => Navigator.of(sheetContext).pop(false),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _DangerButton(
+              label: l10n.customersDelete,
+              onPressed: () => Navigator.of(sheetContext).pop(true),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final result = await cubit.delete();
+    messenger.hideCurrentSnackBar();
+    switch (result) {
+      case DeleteResult.inUse:
+        messenger.showSnackBar(SnackBar(content: Text(l10n.customersInUse)));
+      case DeleteResult.deleted:
+        navigator.pop();
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.customersDeleted(contact.name))),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +128,25 @@ class _ContactDetailView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _QuotesProjectsCard(quotes: state.quotes, projects: state.projects),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: SecondaryButton(
+                    label: l10n.customersEdit,
+                    onPressed: () =>
+                        showAddContactSheet(context, existing: contact),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _DangerButton(
+                    label: l10n.customersDelete,
+                    onPressed: () => _delete(context, contact),
+                  ),
+                ),
+              ],
+            ),
           ],
         );
       },
@@ -340,6 +402,31 @@ class _LinkedRow extends StatelessWidget {
           StatusChip(label: status, tone: tone),
         ],
       ),
+    );
+  }
+}
+
+/// Soft red button for destructive actions.
+class _DangerButton extends StatelessWidget {
+  const _DangerButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.dangerBg,
+        foregroundColor: colors.danger,
+        minimumSize: const Size.square(AppSizes.minTapTarget),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+      ),
+      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 }

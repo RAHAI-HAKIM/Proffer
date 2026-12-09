@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/app_repositories.dart';
+import '../../../data/contact_rules.dart';
 import '../../../domain/models.dart';
 
 class ContactDetailState {
@@ -28,7 +29,10 @@ class ContactDetailState {
   int get openFollowUps => followUps.where((f) => !f.isDone).length;
 }
 
-/// One contact with everything attached to it.
+enum DeleteResult { deleted, inUse }
+
+/// One contact with everything attached to it. Edit and delete go through
+/// here.
 class ContactDetailCubit extends Cubit<ContactDetailState> {
   ContactDetailCubit({required this.contactId, required this.repositories})
     : super(const ContactDetailState()) {
@@ -69,6 +73,26 @@ class ContactDetailCubit extends Cubit<ContactDetailState> {
         projects: projects,
       ),
     );
+  }
+
+  /// Refused while quotes or projects point to the contact. Removes the
+  /// contact's follow-ups first (SQLite would cascade; memory does not).
+  Future<DeleteResult> delete() async {
+    final quotes = await repositories.quotes.getAll();
+    final projects = await repositories.projects.getAll();
+    if (quotes.any((q) => q.contactId == contactId) ||
+        projects.any((p) => p.contactId == contactId)) {
+      return DeleteResult.inUse;
+    }
+    try {
+      for (final f in await repositories.followUps.getAll()) {
+        if (f.contactId == contactId) await repositories.followUps.delete(f.id);
+      }
+      await repositories.deleteContact(contactId);
+    } on ContactInUseException {
+      return DeleteResult.inUse;
+    }
+    return DeleteResult.deleted;
   }
 
   @override

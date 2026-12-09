@@ -10,6 +10,8 @@ import 'package:proffer/features/follow_ups/screens/follow_ups_screen.dart';
 import 'package:proffer/features/quotes/screens/quote_preview_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
+import 'support/test_support.dart';
+
 Future<void> _loadFonts() async {
   const families = {
     AppFonts.wordmark: ['CormorantGaramond-SemiBold'],
@@ -32,7 +34,7 @@ Future<void> _pumpApp(WidgetTester tester, {bool small = false}) async {
       : const Size(412, 915);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const ProfferApp(signedInAs: '+1 555 010 0100'));
+  await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
   await tester.pumpAndSettle();
 }
 

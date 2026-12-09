@@ -4,6 +4,8 @@ import 'package:proffer/app/app.dart';
 import 'package:proffer/features/follow_ups/screens/follow_ups_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
+import '../support/test_support.dart';
+
 Future<void> _loadFonts() async {
   const families = {
     AppFonts.wordmark: ['CormorantGaramond-SemiBold'],
@@ -28,7 +30,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const ProfferApp(signedInAs: '+1 555 010 0100'));
+    await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
     await tester.pumpAndSettle();
     expect(find.text('1 overdue'), findsOneWidget);
 

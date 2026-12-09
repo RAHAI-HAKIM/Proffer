@@ -11,6 +11,8 @@ import 'package:proffer/features/quotes/screens/quote_editor_screen.dart';
 import 'package:proffer/features/quotes/screens/quote_preview_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
+import 'support/test_support.dart';
+
 /// Loads the real fonts, so text takes the same room as on a phone.
 Future<void> _loadFonts() async {
   const families = {
@@ -32,7 +34,7 @@ Future<void> _pumpApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const ProfferApp(signedInAs: '+1 555 010 0100'));
+  await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
   await tester.pumpAndSettle();
 }
 

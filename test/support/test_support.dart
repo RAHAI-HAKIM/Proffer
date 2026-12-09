@@ -1,8 +1,18 @@
 // Helpers shared by the widget tests.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:proffer/app/app_services.dart';
 import 'package:proffer/core/clock.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
+
+const testAuthEmail = 'demo@example.com';
+const testAuthPassword = 'password1';
+
+Future<AppServices> signedInTestServices({String email = testAuthEmail}) async {
+  final services = AppServices.fake();
+  await services.auth.signIn(email: email, password: testAuthPassword);
+  return services;
+}
 
 void useFixedClock() {
   AppClock.now = () => DateTime(2026, 6, 24, 9);

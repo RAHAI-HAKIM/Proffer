@@ -1,7 +1,10 @@
-// Sign-in: the checks, the cubit and the two-step screen.
+// Email authentication: validation, cubit state and the sign-in flows.
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:proffer/features/auth/auth_service.dart';
 import 'package:proffer/features/auth/cubit/auth_cubit.dart';
 import 'package:proffer/features/auth/screens/login_screen.dart';
 import 'package:proffer/l10n/app_localizations.dart';
@@ -9,9 +12,13 @@ import 'package:proffer/shared/widgets/widgets.dart';
 
 import '../support/test_support.dart';
 
-Future<AuthCubit> _pumpLogin(WidgetTester tester, {bool small = false}) async {
+Future<AuthCubit> _pumpLogin(
+  WidgetTester tester, {
+  bool small = false,
+  FakeAuthService? service,
+}) async {
   usePhone(tester, small: small);
-  final cubit = AuthCubit();
+  final cubit = AuthCubit(service ?? FakeAuthService());
   addTearDown(cubit.close);
   await tester.pumpWidget(
     BlocProvider.value(
@@ -39,133 +46,214 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _type(WidgetTester tester, String text) async {
-  await tester.enterText(find.byType(TextFormField), text);
-  await tester.pumpAndSettle();
+Future<void> _enter(
+  WidgetTester tester,
+  int index,
+  String text, {
+  bool settle = true,
+}) async {
+  await tester.enterText(find.byType(TextFormField).at(index), text);
+  if (settle) await tester.pumpAndSettle();
 }
 
 void main() {
   setUpAll(loadFonts);
 
-  group('checks', () {
-    test('a phone number has 8 to 15 digits and may start with +', () {
-      expect(validatePhone(''), 'Enter your phone number');
-      expect(validatePhone('   '), 'Enter your phone number');
-      expect(validatePhone('abc'), 'Enter a valid phone number');
-      expect(validatePhone('12345'), 'Enter a valid phone number');
-      expect(validatePhone('1' * 16), 'Enter a valid phone number');
-      expect(validatePhone('+1 555 010 0100'), isNull);
-      expect(validatePhone('(555) 010-0100'), isNull);
-      expect(validatePhone('0555010100'), isNull);
-    });
-
-    test('a code has exactly 6 digits', () {
-      expect(validateCode(''), 'Enter the 6-digit code');
-      expect(validateCode('12345'), 'The code has 6 digits');
-      expect(validateCode('1234567'), 'The code has 6 digits');
-      expect(validateCode('12a456'), 'The code has 6 digits');
-      expect(validateCode('123456'), isNull);
-      expect(validateCode(' 123 456 '), isNull);
+  group('validation', () {
+    test('email and password rules reject invalid input', () {
+      expect(validateEmail(''), 'Enter your email');
+      expect(validateEmail('not-an-email'), 'Enter a valid email address');
+      expect(validateEmail('name@example.com'), isNull);
+      expect(validatePassword('', forSignUp: false), 'Enter your password');
+      expect(validatePassword('x', forSignUp: false), isNull);
+      expect(validatePassword('short1', forSignUp: true), isNotNull);
+      expect(validatePassword('password', forSignUp: true), isNotNull);
+      expect(validatePassword('password1', forSignUp: true), isNull);
+      expect(validateName('  '), 'Enter your name');
+      expect(validateName('Ada Example'), isNull);
     });
   });
 
   group('AuthCubit', () {
-    test('starts signed out', () {
-      expect(AuthCubit().state.signedIn, isFalse);
-    });
+    test('restores auth state from the service stream', () async {
+      final service = FakeAuthService();
+      await service.signIn(email: testAuthEmail, password: testAuthPassword);
+      final cubit = AuthCubit(service);
+      addTearDown(cubit.close);
 
-    test('can start signed in', () {
-      final cubit = AuthCubit(signedInAs: '+1 555 010 0100');
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.isLoading, isFalse);
+      expect(cubit.state.user?.email, testAuthEmail);
       expect(cubit.state.signedIn, isTrue);
-      expect(cubit.state.phone, '+1 555 010 0100');
     });
 
-    test('a wrong code does not sign in', () {
-      final cubit = AuthCubit();
-      expect(cubit.signIn(phone: '+1 555 010 0100', code: '000000'), isFalse);
-      expect(cubit.state.signedIn, isFalse);
-    });
+    test(
+      'signs in, creates an account, resets a password and signs out',
+      () async {
+        final service = FakeAuthService();
+        final cubit = AuthCubit(service);
+        addTearDown(cubit.close);
+        await Future<void>.delayed(Duration.zero);
 
-    test('the right code signs in, and signing out clears it', () {
-      final cubit = AuthCubit();
-      expect(cubit.signIn(phone: ' +1 555 010 0100 ', code: demoCode), isTrue);
-      expect(cubit.state.phone, '+1 555 010 0100');
-      cubit.signOut();
+        await cubit.signIn(email: testAuthEmail, password: testAuthPassword);
+        expect(cubit.state.user?.email, testAuthEmail);
+
+        await cubit.signOut();
+        expect(cubit.state.signedIn, isFalse);
+
+        await cubit.signUp(
+          name: 'Ada Example',
+          email: 'ada@example.com',
+          password: testAuthPassword,
+        );
+        expect(cubit.state.user?.name, 'Ada Example');
+
+        await cubit.signOut();
+        await cubit.resetPassword(testAuthEmail);
+        expect(cubit.state.notice, AuthNotice.passwordResetSent);
+      },
+    );
+
+    test('maps invalid credentials to an explicit auth error', () async {
+      final cubit = AuthCubit(FakeAuthService());
+      addTearDown(cubit.close);
+      await Future<void>.delayed(Duration.zero);
+
+      await cubit.signIn(email: testAuthEmail, password: 'wrong-password');
+      expect(cubit.state.error, AuthError.wrongCredentials);
       expect(cubit.state.signedIn, isFalse);
     });
   });
 
   group('LoginScreen', () {
-    testWidgets('asks for the number, then the code, then signs in', (
-      tester,
-    ) async {
+    testWidgets('signs in with a valid email and password', (tester) async {
       final cubit = await _pumpLogin(tester);
       expect(find.text('Welcome back'), findsOneWidget);
-      expect(find.text('Send code'), findsOneWidget);
+      expect(find.text('EMAIL ADDRESS'), findsOneWidget);
+      expect(find.text('PASSWORD'), findsOneWidget);
 
-      await _type(tester, '+1 555 010 0100');
-      await _tap(tester, find.text('Send code'));
-      expect(find.text('Enter your code'), findsOneWidget);
-      expect(find.text('+1 555 010 0100'), findsOneWidget);
-      expect(cubit.state.signedIn, isFalse);
-
-      await _type(tester, demoCode);
+      await _enter(tester, 0, testAuthEmail);
+      await _enter(tester, 1, testAuthPassword);
       await _tap(tester, find.text('Sign in'));
-      expect(cubit.state.phone, '+1 555 010 0100');
+
+      expect(cubit.state.user?.email, testAuthEmail);
+      expect(find.text('Email or password is incorrect.'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('does not move on without a valid number', (tester) async {
+    testWidgets('validates email and required password before signing in', (
+      tester,
+    ) async {
       await _pumpLogin(tester);
 
-      await _tap(tester, find.text('Send code'));
-      expect(find.text('Enter your phone number'), findsOneWidget);
+      await _tap(tester, find.text('Sign in'));
+      expect(find.text('Enter your email address'), findsOneWidget);
 
-      await _type(tester, 'abc');
-      await _tap(tester, find.text('Send code'));
-      expect(find.text('Enter a valid phone number'), findsOneWidget);
-      expect(find.text('Enter your code'), findsNothing);
+      await _enter(tester, 0, 'not-an-email');
+      await _enter(tester, 1, 'password1');
+      await _tap(tester, find.text('Sign in'));
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a wrong code shows an error that clears when you type', (
+    testWidgets('shows an auth error that clears when a field changes', (
       tester,
     ) async {
       final cubit = await _pumpLogin(tester);
-      await _type(tester, '+1 555 010 0100');
-      await _tap(tester, find.text('Send code'));
-
-      await _type(tester, '000000');
+      await _enter(tester, 0, testAuthEmail);
+      await _enter(tester, 1, 'wrong-password');
       await _tap(tester, find.text('Sign in'));
-      expect(find.text('That code is not right'), findsOneWidget);
-      expect(cubit.state.signedIn, isFalse);
 
-      await _type(tester, '00000');
-      expect(find.text('That code is not right'), findsNothing);
+      expect(find.text('Email or password is incorrect.'), findsOneWidget);
+      expect(cubit.state.error, AuthError.wrongCredentials);
 
-      await _tap(tester, find.text('Sign in'));
-      expect(find.text('The code has 6 digits'), findsOneWidget);
+      await _enter(tester, 1, testAuthPassword);
+      expect(find.text('Email or password is incorrect.'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Change goes back to the number and clears the code', (
+    testWidgets('toggles password visibility', (tester) async {
+      await _pumpLogin(tester);
+      var password = tester.widget<EditableText>(
+        find.byType(EditableText).at(1),
+      );
+      expect(password.obscureText, isTrue);
+
+      await _tap(tester, find.text('Show'));
+      password = tester.widget<EditableText>(find.byType(EditableText).at(1));
+      expect(password.obscureText, isFalse);
+
+      await _tap(tester, find.text('Hide'));
+      password = tester.widget<EditableText>(find.byType(EditableText).at(1));
+      expect(password.obscureText, isTrue);
+    });
+
+    testWidgets('creates an account after validating all fields', (
+      tester,
+    ) async {
+      final cubit = await _pumpLogin(tester);
+      await _tap(tester, find.text('Create an account'));
+      expect(find.text('FULL NAME'), findsOneWidget);
+
+      await _tap(tester, find.text('Create account'));
+      expect(find.text('Enter your name'), findsOneWidget);
+
+      await _enter(tester, 0, 'Ada Example');
+      await _enter(tester, 1, 'ada@example.com');
+      await _enter(tester, 2, testAuthPassword);
+      await _tap(tester, find.text('Create account'));
+
+      expect(cubit.state.user?.email, 'ada@example.com');
+      expect(cubit.state.user?.name, 'Ada Example');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('password reset gives a privacy-safe confirmation', (
       tester,
     ) async {
       await _pumpLogin(tester);
-      await _type(tester, '+1 555 010 0100');
-      await _tap(tester, find.text('Send code'));
-      await _type(tester, '123');
+      await _tap(tester, find.text('Forgot password?'));
+      expect(find.text('Reset password'), findsOneWidget);
+      expect(find.byType(TextFormField), findsOneWidget);
 
-      await _tap(tester, find.text('Change'));
-      expect(find.text('Welcome back'), findsOneWidget);
+      await _enter(tester, 0, testAuthEmail);
+      await _tap(tester, find.text('Send reset link'));
 
-      await _tap(tester, find.text('Send code'));
-      expect(find.text('Enter your code'), findsOneWidget);
-      final code = tester.widget<TextFormField>(find.byType(TextFormField));
-      expect(code.controller!.text, isEmpty);
+      final confirmation = tester.widget<Text>(
+        find.byKey(const ValueKey('auth-notice')),
+      );
+      expect(
+        confirmation.data,
+        'If an account exists for this email, password reset instructions have been sent.',
+      );
+      expect(confirmation.data, isNot(contains(testAuthEmail)));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('disables sign-in while the service is waiting', (
+      tester,
+    ) async {
+      final service = _DelayedAuthService();
+      await _pumpLogin(tester, service: service);
+      await _enter(tester, 0, testAuthEmail);
+      await _enter(tester, 1, testAuthPassword);
+
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      await service.started.future;
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Sign in'),
+      );
+      expect(button.onPressed, isNull);
+
+      service.release.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
 
     for (final brightness in Brightness.values) {
       testWidgets(
-        'fits the smallest phone with the keyboard up, ${brightness.name}',
+        'fits the smallest phone with keyboard up, ${brightness.name}',
         (tester) async {
           tester.platformDispatcher.platformBrightnessTestValue = brightness;
           addTearDown(
@@ -174,30 +262,26 @@ void main() {
           await _pumpLogin(tester, small: true);
           addTearDown(tester.view.resetViewInsets);
 
-          for (final step in [0, 1]) {
-            tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-            await tester.pumpAndSettle();
-            await tester.tap(find.byType(TextFormField));
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull, reason: 'step $step');
-
-            // The field and the button stay reachable above the keyboard.
-            final field = find.byType(TextFormField);
-            await tester.ensureVisible(field);
-            expect(
-              tester.getBottomLeft(field).dy,
-              lessThanOrEqualTo(640 - 280),
-            );
-
-            tester.view.resetViewInsets();
-            await tester.pumpAndSettle();
-            if (step == 0) {
-              await _type(tester, '+1 555 010 0100');
-              await _tap(tester, find.text('Send code'));
-            }
-          }
+          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+          await tester.pumpAndSettle();
+          final field = find.byType(TextFormField).first;
+          await tester.ensureVisible(field);
+          expect(tester.getBottomLeft(field).dy, lessThanOrEqualTo(640 - 280));
+          expect(tester.takeException(), isNull);
         },
       );
     }
   });
+}
+
+class _DelayedAuthService extends FakeAuthService {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    started.complete();
+    await release.future;
+    await super.signIn(email: email, password: password);
+  }
 }

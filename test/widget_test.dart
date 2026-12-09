@@ -7,9 +7,11 @@ import 'package:proffer/features/customers/screens/customers_screen.dart';
 import 'package:proffer/features/dashboard/screens/dashboard_screen.dart';
 import 'package:proffer/features/follow_ups/screens/follow_ups_screen.dart';
 import 'package:proffer/features/payments/screens/payments_screen.dart';
-import 'package:proffer/features/quotes/screens/quote_editor_screen.dart';
 import 'package:proffer/features/quotes/screens/quote_preview_screen.dart';
+import 'package:proffer/features/quotes/screens/quotes_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
+
+import 'support/test_support.dart';
 
 /// Loads the real fonts, so text takes the same room as on a phone.
 Future<void> _loadFonts() async {
@@ -32,7 +34,7 @@ Future<void> _pumpApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(360, 640);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const ProfferApp(signedInAs: '+1 555 010 0100'));
+  await tester.pumpWidget(ProfferApp(services: await signedInTestServices()));
   await tester.pumpAndSettle();
 }
 
@@ -58,7 +60,7 @@ void main() {
 
     for (final (label, screen) in [
       ('Customers', CustomersScreen),
-      ('Quotes', QuoteEditorScreen),
+      ('Quotes', QuotesScreen),
       ('Payments', PaymentsScreen),
       ('Overview', DashboardScreen),
     ]) {
@@ -88,6 +90,7 @@ void main() {
     await _pumpApp(tester);
     await _tap(tester, find.text('Quotes'));
 
+    await _tap(tester, find.text('New quote'));
     await _tap(tester, find.text('Preview quote'));
     expect(find.byType(QuotePreviewScreen), findsOneWidget);
     expect(find.text('Website redesign proposal'), findsWidgets);

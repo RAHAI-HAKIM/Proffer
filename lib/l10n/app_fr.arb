@@ -62,37 +62,33 @@
   "settingsSyncStatus": "Synchronisation cloud",
   "settingsPushNotifications": "Notifications push",
   "authWelcomeBack": "Bon retour",
-  "authEnterCode": "Saisissez votre code",
-  "authPhoneDescription": "Connectez-vous avec votre numéro de téléphone pour retrouver vos prospects, devis et paiements.",
-  "authCodeDescription": "Un code à 6 chiffres a été envoyé sur votre téléphone.",
-  "authPhoneLabel": "Numéro de téléphone",
-  "authPhoneHint": "+33 6 00 00 00 00",
-  "authCodeLabel": "Code à usage unique",
-  "authCodeHint": "000000",
   "authSignIn": "Se connecter",
-  "authSendCode": "Envoyer le code",
-  "authDemoCodeSent": "Version démo : aucun SMS n’est envoyé. Utilisez le code {code} à l’étape suivante.",
-  "@authDemoCodeSent": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "authDemoCode": "Version démo : le code est {code}.",
-  "@authDemoCode": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "authIncorrectCode": "Ce code est incorrect",
-  "authCodeSentTo": "Code envoyé au",
-  "authChangePhone": "Modifier",
-  "authEnterPhone": "Saisissez votre numéro de téléphone",
-  "authValidPhone": "Saisissez un numéro de téléphone valide",
-  "authCodeRequired": "Saisissez le code à 6 chiffres",
-  "authCodeSixDigits": "Le code doit contenir 6 chiffres",
+  "authSignInDescription": "Connectez-vous avec votre adresse e-mail et votre mot de passe pour accéder à votre espace Proffer.",
+  "authCreateAccount": "Créer un compte",
+  "authCreateAccountButton": "Créer le compte",
+  "authSignUpDescription": "Créez un compte pour synchroniser votre activité freelance.",
+  "authResetPassword": "Réinitialiser le mot de passe",
+  "authResetPasswordDescription": "Saisissez votre e-mail pour recevoir les instructions de réinitialisation.",
+  "authEmailLabel": "Adresse e-mail",
+  "authEmailHint": "nom@exemple.com",
+  "authEmailRequired": "Saisissez votre adresse e-mail",
+  "authInvalidEmail": "Saisissez une adresse e-mail valide",
+  "authPasswordLabel": "Mot de passe",
+  "authPasswordRequired": "Saisissez votre mot de passe",
+  "authPasswordRequirements": "Utilisez au moins 8 caractères, avec une lettre et un chiffre",
+  "authShowPassword": "Afficher",
+  "authHidePassword": "Masquer",
+  "authNameLabel": "Nom complet",
+  "authNameRequired": "Saisissez votre nom",
+  "authForgotPassword": "Mot de passe oublié ?",
+  "authBackToSignIn": "Retour à la connexion",
+  "authSendResetLink": "Envoyer le lien",
+  "authResetConfirmation": "Si un compte existe pour cette adresse, les instructions de réinitialisation ont été envoyées.",
+  "authWrongCredentials": "Adresse e-mail ou mot de passe incorrect.",
+  "authEmailInUse": "Un compte existe déjà pour cette adresse e-mail.",
+  "authWeakPassword": "Choisissez un mot de passe plus sûr.",
+  "authTooManyAttempts": "Trop de tentatives. Veuillez patienter avant de réessayer.",
+  "authNetworkError": "Erreur réseau. Vérifiez votre connexion et réessayez.",
+  "authUnknownError": "Une erreur s’est produite. Veuillez réessayer.",
   "comingSoon": "Bientôt disponible"
 }

@@ -48,7 +48,7 @@ Future<void> showSettingsSheet(BuildContext context) async {
     subtitle: context.l10n.settingsSubtitle,
     builder: (_) => _SettingsSheet(
       mode: theme.state,
-      phone: auth.state.phone,
+      email: auth.state.user?.email,
       language: languageCubit.state,
     ),
   );
@@ -60,7 +60,7 @@ Future<void> showSettingsSheet(BuildContext context) async {
       await languageCubit.setLanguage(language);
     case _SignOut():
       shell.go(AppTab.overview);
-      auth.signOut();
+      await auth.signOut();
     case null:
       break;
   }
@@ -69,12 +69,12 @@ Future<void> showSettingsSheet(BuildContext context) async {
 class _SettingsSheet extends StatelessWidget {
   const _SettingsSheet({
     required this.mode,
-    required this.phone,
+    required this.email,
     required this.language,
   });
 
   final ThemeMode mode;
-  final String? phone;
+  final String? email;
   final AppLanguage language;
 
   @override
@@ -176,7 +176,7 @@ class _SettingsSheet extends StatelessWidget {
             ),
           ],
         ),
-        if (phone case final phone?) ...[
+        if (email case final email?) ...[
           const SizedBox(height: 8),
           FieldLabel(l10n.settingsAccount),
           AppCard(
@@ -191,7 +191,7 @@ class _SettingsSheet extends StatelessWidget {
                     color: colors.surfaceSoft,
                     borderRadius: BorderRadius.circular(AppRadius.button),
                   ),
-                  child: AppIcon(AppIcons.phone, size: 20, color: colors.text),
+                  child: AppIcon(AppIcons.users, size: 20, color: colors.text),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -200,7 +200,7 @@ class _SettingsSheet extends StatelessWidget {
                     children: [
                       Text(l10n.settingsSignedIn, style: textTheme.bodySmall),
                       Text(
-                        phone,
+                        email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.titleSmall,
@@ -221,7 +221,7 @@ class _SettingsSheet extends StatelessWidget {
             ),
           ),
         ],
-        if (phone != null) ...[
+        if (email != null) ...[
           const SizedBox(height: 8),
           const SyncStatusTile(),
           const SizedBox(height: 8),

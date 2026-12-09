@@ -4,7 +4,8 @@ import '../domain/entity.dart';
 import '../domain/repository.dart';
 
 /// Keeps records in memory, in the order they were first saved.
-class InMemoryRepository<T extends Entity> implements Repository<T> {
+class InMemoryRepository<T extends Entity>
+    implements Repository<T>, ClearableRepository {
   InMemoryRepository([Iterable<T> seed = const []]) {
     for (final item in seed) {
       _items[item.id] = item;
@@ -27,5 +28,12 @@ class InMemoryRepository<T extends Entity> implements Repository<T> {
   @override
   Future<void> delete(String id) async {
     if (_items.remove(id) != null) _changes.add(null);
+  }
+
+  @override
+  Future<void> clear() async {
+    if (_items.isEmpty) return;
+    _items.clear();
+    _changes.add(null);
   }
 }

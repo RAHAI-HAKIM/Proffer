@@ -7,3 +7,7 @@ abstract interface class Repository<T extends Entity> {
   Future<void> save(T item); // insert or replace by id
   Future<void> delete(String id);
 }
+
+abstract interface class ClearableRepository {
+  Future<void> clear();
+}

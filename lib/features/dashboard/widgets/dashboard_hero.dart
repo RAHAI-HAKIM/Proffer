@@ -189,10 +189,15 @@ class _ReviewButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  context.l10n.dashboardReviewNewest,
-                  style: Theme.of(context).textTheme.labelLarge
-                      ?.copyWith(color: colors.onHero),
+                // Shrinks rather than overflows when the label runs long.
+                Flexible(
+                  child: Text(
+                    context.l10n.dashboardReviewNewest,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: colors.onHero),
+                  ),
                 ),
                 const SizedBox(width: 6),
                 AppIcon(AppIcons.arrowRight, size: 18, color: colors.onHero),

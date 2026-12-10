@@ -1,1 +1,24 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"proffer-ensia","appId":"1:669118310529:android:2f514672422b161e04c580","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"proffer-ensia","configurations":{"android":"1:669118310529:android:2f514672422b161e04c580"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "proffer-ensia",
+          "appId": "1:669118310529:android:2f514672422b161e04c580",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "proffer-ensia",
+          "configurations": {
+            "android": "1:669118310529:android:2f514672422b161e04c580"
+          }
+        }
+      }
+    }
+  }
+}

@@ -60,6 +60,9 @@ docs/PROFFER_PLAN.md
 # Release archive made for submission
 /proffer-*.zip
 
+# Copy of the screens and business logic, made for submission
+/proffer-screens-and-logic/
+
 # Firebase and release-signing credentials
 android/key.properties
 *.jks

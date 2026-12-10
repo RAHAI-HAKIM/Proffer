@@ -158,6 +158,19 @@ void main() {
     expect(find.byType(PaymentsScreen), findsOneWidget);
   });
 
+  testWidgets('signed-in settings show sync and push status tiles', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _openSettings(tester);
+
+    expect(find.text('Cloud sync'), findsOneWidget);
+    expect(find.text('Waiting to sync'), findsOneWidget);
+    expect(find.text('Push notifications'), findsOneWidget);
+    expect(find.textContaining('No token yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the header keeps its height with the settings button', (
     tester,
   ) async {

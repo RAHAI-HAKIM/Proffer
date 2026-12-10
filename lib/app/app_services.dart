@@ -1,8 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../data/app_database.dart';
 import '../data/app_repositories.dart';
 import '../data/in_memory_repository.dart';
+import '../data/remote/firestore_sync_service.dart';
+import '../data/remote/firestore_sync_store.dart';
 import '../data/seed_data.dart';
 import '../domain/models.dart';
 import '../features/auth/auth_service.dart';
@@ -46,14 +49,17 @@ class AppServices {
     final database = await AppDatabase.open();
     final repositories = AppRepositories.sqlite(database);
     final settings = await SharedPreferencesSettingsStore.load();
-    if ((await repositories.contacts.getAll()).isEmpty) {
-      await seedDemoData(repositories);
-    }
     return AppServices(
       repositories: repositories,
       auth: FirebaseAuthService(FirebaseAuth.instance),
-      sync: NoopSyncService(),
-      push: NoopPushService(),
+      sync: FirestoreSyncService(
+        repositories: repositories,
+        store: FirestoreSyncStore(
+          firestore: FirebaseFirestore.instance,
+          auth: FirebaseAuth.instance,
+        ),
+      ),
+      push: FcmPushService.firebase(),
       settings: settings,
     );
   }

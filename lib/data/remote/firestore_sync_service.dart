@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../../data/app_repositories.dart';
 import '../../data/mappers.dart';
@@ -10,7 +11,12 @@ import 'sync_service.dart';
 import 'sync_store.dart';
 
 class FirestoreSyncService implements SyncService {
-  FirestoreSyncService({required this.repositories, required this.store})
+  FirestoreSyncService({
+    required this.repositories,
+    required this.store,
+    this.readLastUid,
+    this.writeLastUid,
+  })
     : _collections = [
         _EntityCollection<Contact>(
           name: 'contacts',
@@ -46,10 +52,18 @@ class FirestoreSyncService implements SyncService {
 
   final AppRepositories repositories;
   final SyncStore store;
+  final Future<String?> Function()? readLastUid;
+  final Future<void> Function(String? uid)? writeLastUid;
   final List<_EntityCollection<Entity>> _collections;
   final _statusController = StreamController<SyncStatus>.broadcast();
   final Map<String, Set<String>> _managedIds = {};
+  final Map<String, Map<String, String>> _uploadedHashes = {};
   final List<StreamSubscription<void>> _subscriptions = [];
+  final List<StreamSubscription<List<Map<String, Object?>>>> _remoteSubscriptions =
+      [];
+  bool _applyingRemote = false;
+  Timer? _retryTimer;
+  String? _lastUid;
   SyncStatus _status = const SyncStatus(state: SyncState.idle);
   String? _uid;
   Future<void> _pendingSync = Future<void>.value();
@@ -64,16 +78,28 @@ class FirestoreSyncService implements SyncService {
   Future<void> start(String uid) async {
     if (uid.isEmpty) throw ArgumentError.value(uid, 'uid', 'Must not be empty');
     await stop();
+    final storedUid = await readLastUid?.call();
+    final previousUid = _lastUid ?? storedUid;
+    if (previousUid != null && previousUid != uid) {
+      await repositories.clearAll();
+      _uploadedHashes.clear();
+    }
+    _lastUid = uid;
+    await writeLastUid?.call(uid);
     _uid = uid;
     _setStatus(SyncState.syncing);
     try {
-      await _syncWithRemote(uid, seedIfEmpty: true);
+      await _syncWithRemote(uid);
+      _startRemoteListeners(uid);
+      _startRetryTimer();
     } on Object catch (_) {
       _reportError();
+      _startRetryTimer();
     }
     for (final collection in _collections) {
       _subscriptions.add(
         collection.repository.changes.listen((_) {
+          if (_applyingRemote) return;
           unawaited(_enqueueSync());
         }),
       );
@@ -93,11 +119,9 @@ class FirestoreSyncService implements SyncService {
     return _pendingSync;
   }
 
-  Future<void> _syncWithRemote(String uid, {bool seedIfEmpty = false}) async {
+  Future<void> _syncWithRemote(String uid) async {
     store.beginSync();
     await store.saveUser(uid, const {});
-    var localCount = 0;
-    var remoteCount = 0;
 
     for (final collection in _collections) {
       final localDocuments = await collection.toMaps();
@@ -106,8 +130,6 @@ class FirestoreSyncService implements SyncService {
           document['id']! as String: document,
       };
       final remoteDocuments = await store.getDocuments(uid, collection.name);
-      remoteCount += remoteDocuments.length;
-      localCount += localDocuments.length;
       _managedIds[collection.name] = {
         for (final document in remoteDocuments)
           _requiredId(document, collection.name),
@@ -115,15 +137,25 @@ class FirestoreSyncService implements SyncService {
 
       for (final remote in remoteDocuments) {
         final id = _requiredId(remote, collection.name);
+        if (remote['deleted'] == true) {
+          _applyingRemote = true;
+          try {
+            await collection.repository.delete(id);
+          } finally {
+            _applyingRemote = false;
+          }
+          continue;
+        }
         final local = localById[id];
         if (local == null || _version(remote).compareTo(_version(local)) >= 0) {
-          await collection.saveMap(remote);
+          _applyingRemote = true;
+          try {
+            await collection.saveMap(remote);
+          } finally {
+            _applyingRemote = false;
+          }
         }
       }
-    }
-
-    if (seedIfEmpty && localCount == 0 && remoteCount == 0) {
-      await seedDemoData(repositories);
     }
     await _pushLocalChanges(uid);
   }
@@ -138,12 +170,6 @@ class FirestoreSyncService implements SyncService {
     for (final key in [
       'updatedAt',
       'updated_at',
-      'completed_at',
-      'created_at',
-      'issue_date',
-      'date',
-      'due_date',
-      'deadline',
     ]) {
       final value = document[key];
       if (value is DateTime) return value;
@@ -162,13 +188,45 @@ class FirestoreSyncService implements SyncService {
       final localIds = documents.map((document) => document['id']! as String);
       final currentIds = localIds.toSet();
       final managedIds = _managedIds.putIfAbsent(collection.name, () => {});
+      final uploadedHashes =
+          _uploadedHashes.putIfAbsent(collection.name, () => {});
+      final changed = <String, Map<String, Object?>>{};
 
       for (final removedId in managedIds.difference(currentIds)) {
-        await store.deleteDocument(uid, collection.name, removedId);
+        if (store is! BatchSyncStore) {
+          await store.deleteDocument(uid, collection.name, removedId);
+        }
       }
       for (final document in documents) {
         final id = document['id']! as String;
-        await store.saveDocument(uid, collection.name, id, document);
+        final hash = _documentHash(document);
+        if (uploadedHashes[id] == hash) continue;
+        changed[id] = document;
+      }
+      final removedIds = managedIds.difference(currentIds);
+      if (store is BatchSyncStore) {
+        final batchStore = store as BatchSyncStore;
+        await batchStore.saveDocumentsBatch(uid, collection.name, changed);
+        await batchStore.deleteDocumentsBatch(
+          uid,
+          collection.name,
+          removedIds,
+        );
+      } else {
+        for (final entry in changed.entries) {
+          await store.saveDocument(
+            uid,
+            collection.name,
+            entry.key,
+            entry.value,
+          );
+        }
+        for (final removedId in removedIds) {
+          uploadedHashes.remove(removedId);
+        }
+      }
+      for (final entry in changed.entries) {
+        uploadedHashes[entry.key] = _documentHash(entry.value);
       }
       managedIds
         ..clear()
@@ -193,6 +251,80 @@ class FirestoreSyncService implements SyncService {
     return _pendingSync;
   }
 
+  Future<void> loadDemoData() async {
+    final uid = _uid;
+    if (uid == null) throw StateError('Cannot load demo data before sign-in');
+    for (final collection in _collections) {
+      if ((await collection.toMaps()).isNotEmpty) {
+        throw StateError('Demo data can only be loaded for an empty account');
+      }
+    }
+    await seedDemoData(repositories);
+    await _enqueueSync();
+  }
+
+  void _startRemoteListeners(String uid) {
+    if (store is! LiveSyncStore) return;
+    final liveStore = store as LiveSyncStore;
+    for (final collection in _collections) {
+      _remoteSubscriptions.add(
+        liveStore.watchDocuments(uid, collection.name).listen(
+          (documents) => unawaited(_applyRemoteSnapshot(collection, documents)),
+          onError: (_) => _reportError(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _applyRemoteSnapshot(
+    _EntityCollection<Entity> collection,
+    List<Map<String, Object?>> documents,
+  ) async {
+    if (_uid == null) return;
+    _applyingRemote = true;
+    try {
+      final localDocuments = await collection.toMaps();
+      final localById = {
+        for (final document in localDocuments)
+          document['id']! as String: document,
+      };
+      for (final remote in documents) {
+        final id = _requiredId(remote, collection.name);
+        if (remote['deleted'] == true) {
+          await collection.repository.delete(id);
+          continue;
+        }
+        final local = localById[id];
+        if (local == null ||
+            _version(remote).compareTo(_version(local)) >= 0) {
+          await collection.saveMap(remote);
+        }
+      }
+      final remoteIds = {
+        for (final remote in documents)
+          if (remote['deleted'] != true) _requiredId(remote, collection.name),
+      };
+      for (final id in localById.keys.where((id) => !remoteIds.contains(id))) {
+        await collection.repository.delete(id);
+      }
+    } finally {
+      _applyingRemote = false;
+    }
+  }
+
+  void _startRetryTimer() {
+    _retryTimer?.cancel();
+    _retryTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (_uid != null && (_status.state == SyncState.offline ||
+          _status.state == SyncState.error)) {
+        unawaited(syncNow());
+      }
+    });
+  }
+
+  String _documentHash(Map<String, Object?> document) =>
+      base64Url.encode(utf8.encode(jsonEncode(document)));
+
   void _reportError() {
     _setStatus(store.isOffline ? SyncState.offline : SyncState.error);
   }
@@ -211,6 +343,12 @@ class FirestoreSyncService implements SyncService {
       await subscription.cancel();
     }
     _subscriptions.clear();
+    for (final subscription in _remoteSubscriptions) {
+      await subscription.cancel();
+    }
+    _remoteSubscriptions.clear();
+    _retryTimer?.cancel();
+    _retryTimer = null;
     _uid = null;
     _managedIds.clear();
     _setStatus(SyncState.idle);

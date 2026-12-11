@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'client_records.dart';
 
 class QuoteAcceptance {
   const QuoteAcceptance({
@@ -33,19 +34,7 @@ QuoteAcceptance acceptQuote({
   }
 
   final updatedContact = contact.type == ContactType.lead
-      ? Contact(
-          id: contact.id,
-          type: ContactType.client,
-          name: contact.name,
-          createdAt: contact.createdAt,
-          updatedAt: createdAt,
-          company: contact.company,
-          email: contact.email,
-          phone: contact.phone,
-          service: contact.service,
-          budgetCents: contact.budgetCents,
-          notes: contact.notes,
-        )
+      ? promoteToClient(contact, createdAt)
       : contact;
 
   return QuoteAcceptance(

@@ -13,6 +13,7 @@ import '../../follow_ups/widgets/follow_up_sheet.dart';
 import '../cubit/contact_detail_cubit.dart';
 import '../widgets/add_contact_sheet.dart';
 import '../widgets/contact_actions.dart';
+import '../widgets/convert_sheet.dart';
 import '../widgets/customer_labels.dart';
 
 /// Everything about one lead or client: details, quotes and projects,
@@ -114,10 +115,18 @@ class _ContactDetailView extends StatelessWidget {
       );
   }
 
+  /// Asks for the first project, unless the lead already has one.
   Future<void> _convert(BuildContext context, Contact contact) async {
     final message = context.l10n.customersConverted(contact.name);
     final messenger = ScaffoldMessenger.of(context);
-    await context.read<ContactDetailCubit>().convertToClient();
+    final cubit = context.read<ContactDetailCubit>();
+    if (cubit.state.projects.isNotEmpty) {
+      await cubit.convertToClient();
+    } else {
+      final project = await showConvertSheet(context, contact);
+      if (project == null) return;
+      await cubit.convertToClient(project: project);
+    }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

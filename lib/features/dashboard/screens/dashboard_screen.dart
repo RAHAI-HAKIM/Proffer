@@ -8,7 +8,6 @@ import '../../../core/dates.dart';
 import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
-import '../../../l10n/app_localizations.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/dashboard_cubit.dart';
@@ -17,6 +16,8 @@ import '../../payments/widgets/record_payment_sheet.dart';
 import '../widgets/dashboard_hero.dart';
 import '../widgets/dashboard_sections.dart';
 import '../widgets/glance_tile.dart';
+import '../widgets/greeting.dart';
+import '../../auth/cubit/auth_cubit.dart';
 
 /// The Overview tab: this month's money, leads, quotes and follow-ups.
 class DashboardScreen extends StatelessWidget {
@@ -35,18 +36,35 @@ class DashboardScreen extends StatelessWidget {
   );
 }
 
-// TODO(shared): the name comes from the signed-in profile once it has one.
-String _greeting(AppLocalizations l10n, DateTime now) => switch (now.hour) {
-  < 12 => l10n.dashboardGreetingMorning('Alex'),
-  < 18 => l10n.dashboardGreetingAfternoon('Alex'),
-  _ => l10n.dashboardGreetingEvening('Alex'),
-};
-
-class _DashboardView extends StatelessWidget {
+class _DashboardView extends StatefulWidget {
   const _DashboardView();
 
   @override
+  State<_DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<_DashboardView> {
+  // Re-reads the clock when the app comes back, so a dashboard left open
+  // overnight greets the morning.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final name = context.select<AuthCubit, String?>(
+      (auth) => greetingName(auth.state.user),
+    );
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final l10n = context.l10n;
@@ -60,7 +78,7 @@ class _DashboardView extends StatelessWidget {
         children: [
           PageHeader(
             eyebrow: formatLongDate(AppClock.today),
-            title: _greeting(l10n, AppClock.now()),
+            title: greeting(l10n, AppClock.now(), name),
             action: IconSquareButton(
               icon: AppIcons.bell,
               badge: d.overdueFollowUps > 0,

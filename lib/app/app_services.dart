@@ -58,6 +58,8 @@ class AppServices {
           firestore: FirebaseFirestore.instance,
           auth: FirebaseAuth.instance,
         ),
+        readLastUid: () async => settings.lastSignedInUid,
+        writeLastUid: settings.setLastSignedInUid,
       ),
       push: FcmPushService.firebase(),
       settings: settings,

@@ -100,7 +100,7 @@ void main() {
 
       await service.start('user-1');
 
-      expect((await repositories.contacts.getAll()), isNotEmpty);
+      expect((await repositories.contacts.getAll()), isEmpty);
       expect((await service.status.first).state, SyncState.offline);
       await service.stop();
     });

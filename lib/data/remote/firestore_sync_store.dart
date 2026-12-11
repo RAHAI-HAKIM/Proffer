@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'sync_store.dart';
 
-class FirestoreSyncStore implements SyncStore {
+class FirestoreSyncStore implements LiveSyncStore, BatchSyncStore {
   FirestoreSyncStore({required this.firestore, required this.auth});
 
   final FirebaseFirestore firestore;
@@ -60,21 +60,38 @@ class FirestoreSyncStore implements SyncStore {
     String collection,
   ) async {
     return _run(() async {
-      final snapshot = await _collection(uid, collection).get();
+      final snapshot = await _collection(uid, collection).get(
+        const GetOptions(source: Source.server),
+      );
       _isOffline = _isOffline || snapshot.metadata.isFromCache;
       return [
         for (final document in snapshot.docs)
-          {
-            ...document.data(),
-            'id': document.id,
-            if (document.data()['updatedAt'] is Timestamp)
-              'updatedAt': (document.data()['updatedAt']! as Timestamp)
-                  .toDate()
-                  .toIso8601String(),
-          },
+          _document(document.id, document.data()),
       ];
     });
   }
+
+  @override
+  Stream<List<Map<String, Object?>>> watchDocuments(
+    String uid,
+    String collection,
+  ) => _collection(uid, collection).snapshots().map(
+    (snapshot) => [
+      for (final document in snapshot.docs)
+        _document(document.id, document.data()),
+    ],
+  );
+
+  Map<String, Object?> _document(
+    String id,
+    Map<String, dynamic> data,
+  ) => {
+    ...data,
+    'id': id,
+    if (data['updatedAt'] is Timestamp)
+      'updatedAt':
+          (data['updatedAt']! as Timestamp).toDate().toIso8601String(),
+  };
 
   @override
   Future<void> saveDocument(
@@ -91,7 +108,59 @@ class FirestoreSyncStore implements SyncStore {
 
   @override
   Future<void> deleteDocument(String uid, String collection, String id) =>
-      _run(() => _collection(uid, collection).doc(id).delete());
+      _run(
+        () => _collection(uid, collection).doc(id).set({
+          'id': id,
+          'deleted': true,
+          'deletedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true)),
+      );
+
+  @override
+  Future<void> saveDocumentsBatch(
+    String uid,
+    String collection,
+    Map<String, Map<String, Object?>> documents,
+  ) async {
+    for (var start = 0; start < documents.length; start += 500) {
+      final batch = firestore.batch();
+      for (final entry
+          in documents.entries.skip(start).take(500)) {
+        batch.set(
+          _collection(uid, collection).doc(entry.key),
+          {...entry.value, 'updatedAt': FieldValue.serverTimestamp()},
+          SetOptions(merge: true),
+        );
+      }
+      await _run(batch.commit);
+    }
+  }
+
+  @override
+  Future<void> deleteDocumentsBatch(
+    String uid,
+    String collection,
+    Iterable<String> ids,
+  ) async {
+    final list = ids.toList(growable: false);
+    for (var start = 0; start < list.length; start += 500) {
+      final batch = firestore.batch();
+      for (final id in list.skip(start).take(500)) {
+        batch.set(
+          _collection(uid, collection).doc(id),
+          {
+            'id': id,
+            'deleted': true,
+            'deletedAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      }
+      await _run(batch.commit);
+    }
+  }
 
   Future<T> _run<T>(Future<T> Function() action) async {
     try {

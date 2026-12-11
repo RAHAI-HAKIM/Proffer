@@ -15,3 +15,23 @@ abstract interface class SyncStore {
   );
   Future<void> deleteDocument(String uid, String collection, String id);
 }
+
+abstract interface class LiveSyncStore implements SyncStore {
+  Stream<List<Map<String, Object?>>> watchDocuments(
+    String uid,
+    String collection,
+  );
+}
+
+abstract interface class BatchSyncStore implements SyncStore {
+  Future<void> saveDocumentsBatch(
+    String uid,
+    String collection,
+    Map<String, Map<String, Object?>> documents,
+  );
+  Future<void> deleteDocumentsBatch(
+    String uid,
+    String collection,
+    Iterable<String> ids,
+  );
+}

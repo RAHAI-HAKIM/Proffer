@@ -59,7 +59,7 @@ void main() {
 
   testWidgets('the dashboard is in French', (tester) async {
     await _pumpFrench(tester);
-    expect(find.text('Bonjour, Alex'), findsOneWidget);
+    expect(find.text('Bonjour, Demo'), findsOneWidget);
     expect(find.text('Attendu ce mois-ci'), findsOneWidget);
     expect(find.text('En un coup d\'œil'), findsOneWidget);
     await _see(tester, '1 en retard');

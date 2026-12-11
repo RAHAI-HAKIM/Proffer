@@ -207,6 +207,8 @@
   "followUpsDueOn": "Due {date}",
   "@followUpsDueOn": {"placeholders": {"date": {"type": "String"}}},
   "dashboardTodaysFocus": "Today's focus",
+  "customersPhoneHint": "+213 666 66 66 66",
+  "customersEnterPhone": "Enter a phone number with 8 to 15 digits",
   "sectionQuotes": "Quotes",
   "quotesDemoTitle": "Website redesign proposal",
   "quotesNewQuotation": "New quotation",

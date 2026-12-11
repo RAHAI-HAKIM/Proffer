@@ -11,20 +11,50 @@ Future<bool> openExternalLink(Uri uri) async {
   }
 }
 
-/// The digits of [phone]; a leading `00` international prefix is dropped.
-/// Empty when there is no phone number.
-String phoneDigits(String? phone) {
-  final digits = (phone ?? '').replaceAll(RegExp(r'\D'), '');
-  return digits.startsWith('00') ? digits.substring(2) : digits;
+/// The country code added to local numbers, without `+` (Algeria).
+// TODO(shared): becomes a "Default country code" setting once A's settings
+// fixes are merged.
+const defaultCountryCode = '213';
+
+/// The number in international form, digits only and without `+` or `00`,
+/// as WhatsApp and `tel:` need it. Empty when there is no number.
+///
+/// - `+213 666…` and `00213 666…` keep their country code;
+/// - `+0666…` is a mistyped local number;
+/// - a local number loses its leading `0` and gets [countryCode].
+String internationalDigits(
+  String? phone, {
+  String countryCode = defaultCountryCode,
+}) {
+  final raw = (phone ?? '').trim();
+  final digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty) return '';
+  if (digits.startsWith('00')) return digits.substring(2);
+  if (raw.startsWith('+') && !digits.startsWith('0')) return digits;
+  final local = digits.replaceFirst(RegExp('^0+'), '');
+  return local.isEmpty ? '' : '$countryCode$local';
 }
 
-/// `tel:` link, keeping `+` for international numbers. Null without a number.
+/// How a typed number is saved: `0666 66 66 66` becomes
+/// `+213 666 66 66 66`; numbers with a country code keep it, with `+`.
+String? normalizePhone(
+  String? phone, {
+  String countryCode = defaultCountryCode,
+}) {
+  final raw = (phone ?? '').trim();
+  if (raw.isEmpty) return null;
+  if (raw.startsWith('00')) return '+${raw.substring(2).trimLeft()}';
+  if (raw.startsWith('+') && !raw.substring(1).trimLeft().startsWith('0')) {
+    return raw;
+  }
+  final local = raw.replaceFirst(RegExp(r'^\+?\s*0+'), '').trimLeft();
+  return local.isEmpty ? null : '+$countryCode $local';
+}
+
+/// `tel:+<country><number>`. Null without a number.
 Uri? callUri(String? phone) {
-  final digits = phoneDigits(phone);
-  if (digits.isEmpty) return null;
-  final international =
-      phone!.trim().startsWith('+') || phone.trim().startsWith('00');
-  return Uri(scheme: 'tel', path: international ? '+$digits' : digits);
+  final digits = internationalDigits(phone);
+  return digits.isEmpty ? null : Uri(scheme: 'tel', path: '+$digits');
 }
 
 /// `mailto:` link with the subject `Proffer – <service>`.
@@ -40,8 +70,8 @@ Uri? emailUri(String? email, {String? service}) {
   );
 }
 
-/// `https://wa.me/<digits>`. Null without a number.
+/// `https://wa.me/<country><number>`. Null without a number.
 Uri? whatsAppUri(String? phone) {
-  final digits = phoneDigits(phone);
+  final digits = internationalDigits(phone);
   return digits.isEmpty ? null : Uri.https('wa.me', '/$digits');
 }

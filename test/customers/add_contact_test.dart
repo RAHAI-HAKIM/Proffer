@@ -109,6 +109,11 @@ void main() {
     expect(validateEmail('', en), isNull);
     expect(validateEmail('nope', en), isNotNull);
     expect(validateEmail('a@b.co', en), isNull);
+    expect(validatePhone('', en), isNull);
+    expect(validatePhone('0666 66 66 66', en), isNull);
+    expect(validatePhone('+213 (666) 66-66-66', en), isNull);
+    expect(validatePhone('12345', en), isNotNull);
+    expect(validatePhone('06 abc 66', en), isNotNull);
     expect(validatePrice('', en), isNull);
     expect(validatePrice('abc', en), isNotNull);
     expect(validatePrice('0', en), isNotNull);

@@ -278,8 +278,9 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           LabeledField(
                             label: l10n.customersFieldPhone,
                             controller: _phone,
-                            hint: '+1 555 000 000',
+                            hint: l10n.customersPhoneHint,
                             keyboardType: TextInputType.phone,
+                            validator: (v) => validatePhone(v, l10n),
                           ),
                         ),
                         gap,

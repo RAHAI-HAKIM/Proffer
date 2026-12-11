@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proffer/domain/models.dart';
 import 'package:proffer/features/customers/contact_links.dart';
+import 'package:proffer/features/customers/cubit/add_contact_cubit.dart';
 import 'package:proffer/features/customers/widgets/contact_actions.dart';
 import 'package:proffer/l10n/app_localizations.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
@@ -58,17 +59,52 @@ void main() {
   setUpAll(loadFonts);
 
   group('links', () {
-    test('phone numbers are reduced to digits', () {
-      expect(phoneDigits('+1 (555) 010-0101'), '15550100101');
-      expect(phoneDigits('00213 555 12 34'), '2135551234');
-      expect(phoneDigits('  '), '');
-      expect(phoneDigits(null), '');
+    test('local numbers get the country code', () {
+      const wa = 'https://wa.me/213666666666';
+      for (final typed in [
+        '0666666666',
+        '0666 66 66 66',
+        '+0666666666',
+        '+213666666666',
+        '+213 666 66 66 66',
+        '00213666666666',
+        '666666666',
+      ]) {
+        expect(whatsAppUri(typed).toString(), wa, reason: typed);
+      }
+      expect(
+        internationalDigits('06 12 34 56 78', countryCode: '33'),
+        '33612345678',
+      );
+      expect(internationalDigits('+1 (555) 010-0101'), '15550100101');
+      expect(internationalDigits('  '), '');
+      expect(internationalDigits(null), '');
     });
 
-    test('call keeps + for international numbers', () {
+    test('calls always use the international form', () {
       expect(callUri('+1 555 010 0101').toString(), 'tel:+15550100101');
-      expect(callUri('0555 12 34 56').toString(), 'tel:0555123456');
+      expect(callUri('0555 12 34 56').toString(), 'tel:+213555123456');
       expect(callUri(''), isNull);
+    });
+
+    test('a new contact is saved with the international number', () {
+      final records = buildContactRecords(
+        const ContactDraft(
+          type: ContactType.lead,
+          name: 'Ana',
+          phone: '0666 66 66 66',
+        ),
+        now: DateTime(2026, 6, 24),
+      );
+      expect(records.contact.phone, '+213 666 66 66 66');
+    });
+
+    test('typed numbers are saved with their country code', () {
+      expect(normalizePhone('0666 66 66 66'), '+213 666 66 66 66');
+      expect(normalizePhone('+0666 66 66 66'), '+213 666 66 66 66');
+      expect(normalizePhone('00213 666 66 66 66'), '+213 666 66 66 66');
+      expect(normalizePhone('+33 6 12 34 56 78'), '+33 6 12 34 56 78');
+      expect(normalizePhone('  '), isNull);
     });
 
     test('email has the subject Proffer – service', () {

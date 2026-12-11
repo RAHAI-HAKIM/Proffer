@@ -6,6 +6,7 @@ import '../../../core/money.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../contact_links.dart';
 
 /// What the add sheet collected, before it becomes records.
 class ContactDraft {
@@ -69,7 +70,7 @@ NewContactRecords buildContactRecords(
     name: d.name.trim(),
     company: _clean(d.company),
     email: _clean(d.email),
-    phone: _clean(d.phone),
+    phone: normalizePhone(d.phone),
     service: service,
     budgetCents: isLead ? d.priceCents : null,
     stage: isLead ? LeadStage.newLead : null,
@@ -116,7 +117,7 @@ Contact updateContactFromDraft(Contact existing, ContactDraft d, DateTime now) {
     name: d.name.trim(),
     company: _clean(d.company),
     email: _clean(d.email),
-    phone: _clean(d.phone),
+    phone: normalizePhone(d.phone),
     service: _clean(d.service),
     budgetCents: isLead ? d.priceCents : existing.budgetCents,
     stage: existing.stage,
@@ -136,6 +137,17 @@ String? validateEmail(String? value, AppLocalizations l10n) {
   return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)
       ? null
       : l10n.customersEnterEmail;
+}
+
+/// Optional; when filled: digits, spaces, `+`, `-`, `.` and brackets only,
+/// with 8 to 15 digits.
+String? validatePhone(String? value, AppLocalizations l10n) {
+  final v = _clean(value);
+  if (v == null) return null;
+  final digits = v.replaceAll(RegExp(r'\D'), '').length;
+  final ok =
+      RegExp(r'^[0-9+\-().\s]+$').hasMatch(v) && digits >= 8 && digits <= 15;
+  return ok ? null : l10n.customersEnterPhone;
 }
 
 /// Optional, but when filled it must be an amount above zero.

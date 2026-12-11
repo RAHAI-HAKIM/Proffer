@@ -176,6 +176,8 @@
   "followUpsDoneOn": "Faite le {date}",
   "followUpsDueOn": "Prévue le {date}",
   "dashboardTodaysFocus": "Priorités du jour",
+  "customersPhoneHint": "+213 666 66 66 66",
+  "customersEnterPhone": "Saisissez un numéro de 8 à 15 chiffres",
   "dashboardGreetingNight": "Bonne nuit, {name}",
   "dashboardHelloMorning": "Bonjour",
   "dashboardHelloAfternoon": "Bon après-midi",

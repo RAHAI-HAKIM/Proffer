@@ -6,6 +6,8 @@ import '../../../core/clock.dart';
 import '../../../core/dates.dart';
 import '../../../data/app_repositories.dart';
 import '../../../data/contact_rules.dart';
+import '../../../core/ids.dart';
+import '../../../domain/client_records.dart';
 import '../../../domain/models.dart';
 import '../../follow_ups/cubit/follow_ups_cubit.dart';
 
@@ -33,6 +35,14 @@ class ContactDetailState {
 }
 
 enum DeleteResult { deleted, inUse }
+
+/// The first project typed in the "Convert to client" sheet.
+typedef FirstProject = ({
+  String? title,
+  int? priceCents,
+  ProjectStatus status,
+  DateTime? deadline,
+});
 
 /// One contact with everything attached to it. Edit, delete and convert go
 /// through here.
@@ -113,11 +123,29 @@ class ContactDetailCubit extends Cubit<ContactDetailState> {
   Future<void> markFollowUpDone(FollowUp followUp) => repositories.followUps
       .save(followUp.copyWith(completedAt: AppClock.now()));
 
-  /// A lead becomes a client; its lead-only fields are cleared.
-  Future<void> convertToClient() async {
+  /// A lead becomes a client, as "Add client" would make it: with [project]
+  /// as its first project. No project is added when the contact already has
+  /// one, for example from an accepted quote.
+  Future<void> convertToClient({FirstProject? project}) async {
     final contact = state.contact;
     if (contact == null || contact.type == ContactType.client) return;
-    await repositories.contacts.save(convertLead(contact, AppClock.now()));
+    final now = AppClock.now();
+    final hasProject = (await repositories.projects.getAll()).any(
+      (p) => p.contactId == contactId,
+    );
+    final first = project == null || hasProject
+        ? null
+        : clientProject(
+            id: newId(),
+            contactId: contactId,
+            title: project.title,
+            agreedPriceCents: project.priceCents,
+            status: project.status,
+            createdAt: now,
+            deadline: project.deadline,
+          );
+    if (first != null) await repositories.projects.save(first);
+    await repositories.contacts.save(promoteToClient(contact, now));
   }
 
   @override
@@ -137,18 +165,3 @@ List<FollowUp> sortFollowUps(Iterable<FollowUp> followUps) {
     ..sort((a, b) => b.completedAt!.compareTo(a.completedAt!));
   return [...open, ...done];
 }
-
-/// `copyWith` cannot clear fields, so the client is built in full.
-Contact convertLead(Contact lead, DateTime now) => Contact(
-  id: lead.id,
-  type: ContactType.client,
-  name: lead.name,
-  company: lead.company,
-  email: lead.email,
-  phone: lead.phone,
-  service: lead.service,
-  budgetCents: lead.budgetCents,
-  notes: lead.notes,
-  createdAt: lead.createdAt,
-  updatedAt: now,
-);

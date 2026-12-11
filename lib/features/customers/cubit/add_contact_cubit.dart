@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/clock.dart';
 import '../../../core/ids.dart';
 import '../../../core/money.dart';
+import '../../../domain/client_records.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -93,17 +94,17 @@ NewContactRecords buildContactRecords(
                 (service == null ? 'First follow-up' : 'Follow up on $service'),
           )
         : null,
-    project: !isLead && service != null && d.priceCents != null
-        ? Project(
+    project: isLead
+        ? null
+        : clientProject(
             id: makeId(),
             contactId: contact.id,
             title: service,
-            agreedPriceCents: d.priceCents!,
+            agreedPriceCents: d.priceCents,
             status: d.status,
             createdAt: now,
             deadline: date,
-          )
-        : null,
+          ),
   );
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +27,8 @@ class _AppShellState extends State<AppShell> {
   final _navigatorKeys = {
     for (final tab in AppTab.values) tab: GlobalKey<NavigatorState>(),
   };
+  bool _settingsOpen = false;
+  AppTab? _settingsTab;
 
   static Widget _rootOf(AppTab tab) => switch (tab) {
     AppTab.overview => const DashboardScreen(),
@@ -48,13 +52,36 @@ class _AppShellState extends State<AppShell> {
 
   /// Opens the settings inside the visible tab, like every other sheet.
   void _openSettings() {
+    if (_settingsOpen) return;
     final tab = context.read<ShellCubit>().state;
-    showSettingsSheet(_navigatorKeys[tab]!.currentContext!);
+    _settingsOpen = true;
+    _settingsTab = tab;
+    unawaited(_presentSettings(tab));
+  }
+
+  Future<void> _presentSettings(AppTab tab) async {
+    try {
+      await showSettingsSheet(_navigatorKeys[tab]!.currentContext!);
+    } finally {
+      _settingsOpen = false;
+      _settingsTab = null;
+    }
   }
 
   /// Tapping the selected tab again returns to its first screen.
   void _select(AppTab tab) {
     final shell = context.read<ShellCubit>();
+    if (_settingsOpen) {
+      final settingsTab = _settingsTab!;
+      final navigator = _navigatorKeys[settingsTab]!.currentState!;
+      if (tab == shell.state) {
+        navigator.popUntil((route) => route.isFirst);
+      } else {
+        navigator.maybePop();
+        shell.go(tab);
+      }
+      return;
+    }
     if (tab == shell.state) {
       _navigatorKeys[tab]!.currentState!.popUntil((route) => route.isFirst);
     } else {

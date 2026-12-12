@@ -50,6 +50,7 @@ void main() {
         final service = FirestoreSyncService(
           repositories: repositories,
           store: store,
+          readLastUid: () async => 'user-1',
         );
 
         await service.start('user-1');
@@ -102,6 +103,26 @@ void main() {
 
       expect((await repositories.contacts.getAll()), isEmpty);
       expect((await service.status.first).state, SyncState.offline);
+      await service.stop();
+    });
+
+    test('a first sign-in clears legacy data with unknown ownership', () async {
+      final localContact = SeedData.contacts.first;
+      final repositories = _repositories(contacts: [localContact]);
+      final store = _FakeSyncStore();
+      String? savedUid;
+      final service = FirestoreSyncService(
+        repositories: repositories,
+        store: store,
+        readLastUid: () async => null,
+        writeLastUid: (uid) async => savedUid = uid,
+      );
+
+      await service.start('user-1');
+
+      expect(await repositories.contacts.getAll(), isEmpty);
+      expect(store.documents['contacts'], isNull);
+      expect(savedUid, 'user-1');
       await service.stop();
     });
   });

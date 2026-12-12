@@ -80,7 +80,7 @@ class FirestoreSyncService implements SyncService {
     await stop();
     final storedUid = await readLastUid?.call();
     final previousUid = _lastUid ?? storedUid;
-    if (previousUid != null && previousUid != uid) {
+    if (previousUid != uid) {
       await repositories.clearAll();
       _uploadedHashes.clear();
     }

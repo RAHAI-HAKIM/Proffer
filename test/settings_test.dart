@@ -158,6 +158,27 @@ void main() {
     expect(find.byType(PaymentsScreen), findsOneWidget);
   });
 
+  testWidgets('repeated settings taps do not stack and tab changes close it', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _openSettings(tester);
+    await _tap(tester, _settingsButton);
+    await _tap(tester, _settingsButton);
+
+    expect(find.text('Appearance and account'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    await _tap(tester, find.text('Payments').last);
+    expect(find.text('Appearance and account'), findsNothing);
+    expect(find.byType(PaymentsScreen), findsOneWidget);
+
+    await _tap(tester, find.text('Overview').last);
+    expect(find.text('Appearance and account'), findsNothing);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('signed-in settings show sync and push status tiles', (
     tester,
   ) async {

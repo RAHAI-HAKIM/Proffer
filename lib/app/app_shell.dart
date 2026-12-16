@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/customers/screens/customers_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
+import '../features/notifications/push_message_listener.dart';
+import '../features/notifications/push_service.dart';
 import '../features/payments/screens/payments_screen.dart';
 import '../features/quotes/screens/quotes_screen.dart';
 import '../features/settings/widgets/settings_sheet.dart';
@@ -29,6 +31,29 @@ class _AppShellState extends State<AppShell> {
   };
   bool _settingsOpen = false;
   AppTab? _settingsTab;
+  StreamSubscription<String>? _pushRoutes;
+
+  @override
+  void initState() {
+    super.initState();
+    // A tapped notification, or "View" on an in-app message, opens its
+    // screen in the visible tab.
+    _pushRoutes = context.read<PushService>().openRoute.listen(_openPushRoute);
+  }
+
+  @override
+  void dispose() {
+    _pushRoutes?.cancel();
+    super.dispose();
+  }
+
+  void _openPushRoute(String route) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final tab = context.read<ShellCubit>().state;
+      _navigatorKeys[tab]!.currentState?.pushNamed(route);
+    });
+  }
 
   static Widget _rootOf(AppTab tab) => switch (tab) {
     AppTab.overview => const DashboardScreen(),
@@ -97,57 +122,59 @@ class _AppShellState extends State<AppShell> {
         ? SystemUiOverlayStyle.dark
         : SystemUiOverlayStyle.light;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _handleBack();
-      },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: overlay.copyWith(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: colors.navBar,
-        ),
-        child: BlocConsumer<ShellCubit, AppTab>(
-          // A hidden tab must not keep the keyboard open.
-          listener: (_, _) => FocusManager.instance.primaryFocus?.unfocus(),
-          builder: (context, current) => Scaffold(
-            body: Column(
-              children: [
-                ProfferHeader(onSettings: _openSettings),
-                Expanded(
-                  child: Builder(
-                    // The header already covers the status bar.
-                    builder: (context) => MediaQuery.removePadding(
-                      context: context,
-                      removeTop: true,
-                      // Only the shell's PopScope decides what back does, so
-                      // the tab navigators must not report to the system.
-                      child: NotificationListener<NavigationNotification>(
-                        onNotification: (_) => true,
-                        child: IndexedStack(
-                          index: current.index,
-                          sizing: StackFit.expand,
-                          children: [
-                            for (final tab in AppTab.values)
-                              Navigator(
-                                key: _navigatorKeys[tab],
-                                onGenerateRoute: (settings) =>
-                                    AppRoutes.onGenerateRoute(
-                                      settings,
-                                      root: _rootOf(tab),
-                                    ),
-                              ),
-                          ],
+    return PushMessageListener(
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _handleBack();
+        },
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlay.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: colors.navBar,
+          ),
+          child: BlocConsumer<ShellCubit, AppTab>(
+            // A hidden tab must not keep the keyboard open.
+            listener: (_, _) => FocusManager.instance.primaryFocus?.unfocus(),
+            builder: (context, current) => Scaffold(
+              body: Column(
+                children: [
+                  ProfferHeader(onSettings: _openSettings),
+                  Expanded(
+                    child: Builder(
+                      // The header already covers the status bar.
+                      builder: (context) => MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        // Only the shell's PopScope decides what back does, so
+                        // the tab navigators must not report to the system.
+                        child: NotificationListener<NavigationNotification>(
+                          onNotification: (_) => true,
+                          child: IndexedStack(
+                            index: current.index,
+                            sizing: StackFit.expand,
+                            children: [
+                              for (final tab in AppTab.values)
+                                Navigator(
+                                  key: _navigatorKeys[tab],
+                                  onGenerateRoute: (settings) =>
+                                      AppRoutes.onGenerateRoute(
+                                        settings,
+                                        root: _rootOf(tab),
+                                      ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            bottomNavigationBar: _BottomBar(
-              current: current,
-              onSelected: _select,
+                ],
+              ),
+              bottomNavigationBar: _BottomBar(
+                current: current,
+                onSelected: _select,
+              ),
             ),
           ),
         ),

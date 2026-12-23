@@ -110,6 +110,27 @@ void main() {
     },
   );
 
+  test(
+    'contact deletion queues cascaded follow-up deletes atomically',
+    () async {
+      final contact = SeedData.contacts.first;
+      await repositories.contacts.save(contact);
+      final followUp = SeedData.followUps.first;
+      await repositories.followUps.save(followUp);
+
+      await repositories.deleteContact(contact.id);
+
+      expect(await repositories.followUps.getById(followUp.id), isNull);
+      final mutations = await repositories.syncOutbox!.getPending();
+      expect(
+        mutations
+            .where((mutation) => mutation.operation == 'delete')
+            .map((mutation) => '${mutation.entityType}:${mutation.entityId}'),
+        ['followUps:${followUp.id}', 'contacts:${contact.id}'],
+      );
+    },
+  );
+
   test('seed dates move together with the real app clock', () async {
     AppClock.now = () => DateTime(2026, 12, 9, 9);
     await seedDemoData(repositories);

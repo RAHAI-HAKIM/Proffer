@@ -3,6 +3,7 @@ import '../domain/repository.dart';
 import 'app_database.dart';
 import 'contact_rules.dart';
 import 'mappers.dart';
+import 'remote/sqlite_sync_outbox.dart';
 import 'sqlite_repository.dart';
 
 class AppRepositories {
@@ -13,6 +14,7 @@ class AppRepositories {
     required this.quotes,
     required this.payments,
     this.database,
+    this.syncOutbox,
   });
 
   final Repository<Contact> contacts;
@@ -22,29 +24,41 @@ class AppRepositories {
   final Repository<Payment> payments;
   final AppDatabase? database;
 
-  factory AppRepositories.sqlite(AppDatabase database) => AppRepositories(
-    database: database,
-    contacts: SqliteContactRepository(database),
-    followUps: SqliteRepository<FollowUp>(
+  factory AppRepositories.sqlite(AppDatabase database) {
+    final outbox = SqliteSyncOutbox(database);
+    return AppRepositories(
       database: database,
-      table: 'follow_ups',
-      toMap: followUpToMap,
-      fromMap: followUpFromMap,
-    ),
-    projects: SqliteRepository<Project>(
-      database: database,
-      table: 'projects',
-      toMap: projectToMap,
-      fromMap: projectFromMap,
-    ),
-    quotes: SqliteQuoteRepository(database),
-    payments: SqliteRepository<Payment>(
-      database: database,
-      table: 'payments',
-      toMap: paymentToMap,
-      fromMap: paymentFromMap,
-    ),
-  );
+      syncOutbox: outbox,
+      contacts: SqliteContactRepository(database, outbox: outbox),
+      followUps: SqliteRepository<FollowUp>(
+        database: database,
+        table: 'follow_ups',
+        toMap: followUpToMap,
+        fromMap: followUpFromMap,
+        outbox: outbox,
+        entityType: 'followUps',
+      ),
+      projects: SqliteRepository<Project>(
+        database: database,
+        table: 'projects',
+        toMap: projectToMap,
+        fromMap: projectFromMap,
+        outbox: outbox,
+        entityType: 'projects',
+      ),
+      quotes: SqliteQuoteRepository(database, outbox: outbox),
+      payments: SqliteRepository<Payment>(
+        database: database,
+        table: 'payments',
+        toMap: paymentToMap,
+        fromMap: paymentFromMap,
+        outbox: outbox,
+        entityType: 'payments',
+      ),
+    );
+  }
+
+  final SqliteSyncOutbox? syncOutbox;
 
   Future<void> deleteContact(String id) async {
     final contacts = this.contacts;
@@ -61,6 +75,18 @@ class AppRepositories {
       await database.clearAll();
       return;
     }
+    await _clearRepositories();
+  }
+
+  Future<void> clearEntities() async {
+    if (database case final database?) {
+      await database.clearEntities();
+      return;
+    }
+    await _clearRepositories();
+  }
+
+  Future<void> _clearRepositories() async {
     for (final repository in [
       payments,
       projects,

@@ -18,6 +18,7 @@ import '../widgets/dashboard_sections.dart';
 import '../widgets/glance_tile.dart';
 import '../widgets/greeting.dart';
 import '../../auth/cubit/auth_cubit.dart';
+import '../../follow_ups/reminders/reminder_scope.dart';
 
 /// The Overview tab: this month's money, leads, quotes and follow-ups.
 class DashboardScreen extends StatelessWidget {
@@ -32,7 +33,15 @@ class DashboardScreen extends StatelessWidget {
       quotes: context.read<Repository<Quote>>(),
       payments: context.read<Repository<Payment>>(),
     ),
-    child: const _DashboardView(),
+    child: ReminderScope(
+      onTap: () {
+        context.read<ShellCubit>().go(AppTab.overview);
+        Navigator.of(context)
+          ..popUntil((route) => route.isFirst)
+          ..pushNamed(AppRoutes.followUps);
+      },
+      child: const _DashboardView(),
+    ),
   );
 }
 

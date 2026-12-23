@@ -50,7 +50,20 @@ class _AppShellState extends State<AppShell> {
   void _openPushRoute(String route) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final tab = context.read<ShellCubit>().state;
+      final shell = context.read<ShellCubit>();
+      if (route == '/overview') {
+        shell.go(AppTab.overview);
+        _navigatorKeys[AppTab.overview]!.currentState?.popUntil(
+          (r) => r.isFirst,
+        );
+        return;
+      }
+      if (route != AppRoutes.followUps &&
+          route != AppRoutes.projects &&
+          route != AppRoutes.quoteEditor) {
+        return;
+      }
+      final tab = shell.state;
       _navigatorKeys[tab]!.currentState?.pushNamed(route);
     });
   }

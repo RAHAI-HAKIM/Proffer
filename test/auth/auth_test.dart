@@ -123,6 +123,29 @@ void main() {
       expect(cubit.state.error, AuthError.wrongCredentials);
       expect(cubit.state.signedIn, isFalse);
     });
+
+    test('Google sign-in succeeds and maps failure', () async {
+      final success = AuthCubit(FakeAuthService());
+      addTearDown(success.close);
+      await Future<void>.delayed(Duration.zero);
+      await success.signInWithGoogle();
+      expect(success.state.user?.email, 'google@example.com');
+
+      final failure = AuthCubit(_GoogleFailureAuthService());
+      addTearDown(failure.close);
+      await Future<void>.delayed(Duration.zero);
+      await failure.signInWithGoogle();
+      expect(failure.state.error, AuthError.googleFailed);
+    });
+
+    test('Google cancellation is a distinct auth error', () async {
+      final cubit = AuthCubit(_GoogleCancelledAuthService());
+      addTearDown(cubit.close);
+      await Future<void>.delayed(Duration.zero);
+      await cubit.signInWithGoogle();
+      expect(cubit.state.error, AuthError.googleCancelled);
+      expect(cubit.state.signedIn, isFalse);
+    });
   });
 
   group('LoginScreen', () {
@@ -138,6 +161,13 @@ void main() {
 
       expect(cubit.state.user?.email, testAuthEmail);
       expect(find.text('Email or password is incorrect.'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('signs in with Google', (tester) async {
+      final cubit = await _pumpLogin(tester);
+      await _tap(tester, find.text('Continue with Google'));
+      expect(cubit.state.user?.email, 'google@example.com');
       expect(tester.takeException(), isNull);
     });
 
@@ -284,4 +314,16 @@ class _DelayedAuthService extends FakeAuthService {
     await release.future;
     await super.signIn(email: email, password: password);
   }
+}
+
+class _GoogleFailureAuthService extends FakeAuthService {
+  @override
+  Future<void> signInWithGoogle() =>
+      Future<void>.error(const AuthFailure(AuthError.googleFailed));
+}
+
+class _GoogleCancelledAuthService extends FakeAuthService {
+  @override
+  Future<void> signInWithGoogle() =>
+      Future<void>.error(const AuthFailure(AuthError.googleCancelled));
 }

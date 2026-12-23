@@ -53,6 +53,11 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    context.read<AuthCubit>().clearFeedback();
+    await context.read<AuthCubit>().signInWithGoogle();
+  }
+
   void _setMode(_AuthMode mode) {
     context.read<AuthCubit>().clearFeedback();
     setState(() {
@@ -201,6 +206,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                               onPressed: state.isSubmitting ? null : _submit,
                             ),
+                            if (_mode == _AuthMode.signIn) ...[
+                              const SizedBox(height: 12),
+                              SecondaryButton(
+                                label: l10n.authContinueWithGoogle,
+                                onPressed: state.isSubmitting
+                                    ? null
+                                    : _signInWithGoogle,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -240,6 +254,8 @@ String _authErrorText(AppLocalizations l10n, AuthError error) =>
       AuthError.invalidEmail => l10n.authInvalidEmail,
       AuthError.tooManyRequests => l10n.authTooManyAttempts,
       AuthError.network => l10n.authNetworkError,
+      AuthError.googleCancelled => l10n.authGoogleCancelled,
+      AuthError.googleFailed => l10n.authGoogleFailed,
       AuthError.unknown => l10n.authUnknownError,
     };
 

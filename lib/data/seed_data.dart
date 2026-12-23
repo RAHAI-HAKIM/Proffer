@@ -46,7 +46,7 @@ abstract final class SeedData {
       'Mobile menu app',
       1650,
       _day(6, 30),
-      ProjectStatus.current,
+      ProjectStatus.inProgress,
     ),
     _project('p03', 'c02', 'Packaging design', 750, _day(6, 10)),
     _project('p04', 'c03', 'Dashboard UI', 900, _day(6, 5)),

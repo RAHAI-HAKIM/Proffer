@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/language_cubit.dart';
+import '../../../app/app_routes.dart';
 import '../../../app/settings_store.dart';
 import '../../../app/shell_cubit.dart';
 import '../../../app/theme_cubit.dart';
@@ -33,6 +34,10 @@ class _SetLanguage extends _SettingsAction {
   final AppLanguage language;
 }
 
+class _OpenProjects extends _SettingsAction {
+  const _OpenProjects();
+}
+
 /// The settings sheet: the theme, and the account when somebody is signed in.
 /// Open it with the context of a navigator, such as a tab's, so the header
 /// and the bottom bar stay visible.
@@ -53,11 +58,14 @@ Future<void> showSettingsSheet(BuildContext context) async {
     ),
   );
 
+  if (!context.mounted) return;
   switch (action) {
     case _SetTheme(:final mode):
       await theme.setMode(mode);
     case _SetLanguage(:final language):
       await languageCubit.setLanguage(language);
+    case _OpenProjects():
+      await Navigator.of(context).pushNamed(AppRoutes.projects);
     case _SignOut():
       shell.go(AppTab.overview);
       await auth.signOut();
@@ -147,6 +155,39 @@ class _SettingsSheet extends StatelessWidget {
               ),
             ),
           ),
+        const SizedBox(height: 8),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          onTap: () => Navigator.of(context).pop(const _OpenProjects()),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.surfaceSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                child: AppIcon(AppIcons.card, size: 20, color: colors.text),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.settingsProjects, style: textTheme.titleSmall),
+                    Text(
+                      l10n.settingsProjectsSubtitle,
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              AppIcon(AppIcons.arrowRight, size: 20, color: colors.textMuted),
+            ],
+          ),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [

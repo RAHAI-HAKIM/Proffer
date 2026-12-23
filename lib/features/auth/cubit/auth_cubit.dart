@@ -85,6 +85,8 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signIn({required String email, required String password}) =>
       _run(() => _auth.signIn(email: email, password: password));
 
+  Future<void> signInWithGoogle() => _run(_auth.signInWithGoogle);
+
   Future<void> signUp({
     required String name,
     required String email,

@@ -20,7 +20,7 @@ class ContactDraft {
     this.service,
     this.priceCents,
     this.date,
-    this.status = ProjectStatus.current,
+    this.status = ProjectStatus.inProgress,
     this.history,
     this.followUpNote,
   });

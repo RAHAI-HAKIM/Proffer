@@ -67,7 +67,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
   final _history = TextEditingController();
 
   late ContactType _type = widget.initialType;
-  ProjectStatus _status = ProjectStatus.current;
+  ProjectStatus _status = ProjectStatus.inProgress;
 
   /// The follow-up date of a lead, or the deadline of a client.
   DateTime? _date;
@@ -87,7 +87,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
     _service.text = c.service ?? '';
     _history.text = c.notes ?? '';
     if (c.budgetCents case final cents?) _price.text = formatMoney(cents);
-    _status = c.plannedStatus ?? ProjectStatus.current;
+    _status = c.plannedStatus ?? ProjectStatus.inProgress;
   }
 
   @override
@@ -310,7 +310,7 @@ class _AddContactSheetState extends State<_AddContactSheet> {
                           gap,
                           FieldLabel(l10n.customersFieldPlannedStatus),
                           ChoiceChipsRow<ProjectStatus>(
-                            options: ProjectStatus.values,
+                            options: ProjectStatus.activeValues,
                             value: _status,
                             display: l10n.projectStatus,
                             onChanged: (s) => setState(() => _status = s),

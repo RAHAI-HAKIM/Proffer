@@ -46,7 +46,7 @@ QuoteAcceptance acceptQuote({
             contactId: contact.id,
             title: quote.title,
             agreedPriceCents: quote.totalCents,
-            status: ProjectStatus.current,
+            status: ProjectStatus.inProgress,
             createdAt: createdAt,
             deadline: quote.validUntil,
             quoteId: quote.id,

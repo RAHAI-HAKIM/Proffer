@@ -14,10 +14,9 @@ extension CustomerLabels on AppLocalizations {
   };
 
   String projectStatus(ProjectStatus status) => switch (status) {
-    ProjectStatus.current => customersStatusCurrent,
     ProjectStatus.inProgress => customersStatusInProgress,
     ProjectStatus.delivered => customersStatusDelivered,
-    ProjectStatus.complicated => customersStatusComplicated,
+    ProjectStatus.completed => customersStatusCompleted,
     ProjectStatus.cancelled => customersStatusCancelled,
   };
 

@@ -4,6 +4,8 @@ import '../domain/models.dart';
 import '../features/customers/screens/contact_detail_screen.dart';
 import '../features/follow_ups/screens/follow_ups_screen.dart';
 import '../features/payments/screens/invoice_screen.dart';
+import '../features/projects/screens/project_detail_screen.dart';
+import '../features/projects/screens/project_list_screen.dart';
 import '../features/quotes/screens/quote_editor_screen.dart';
 import '../features/quotes/screens/quote_preview_screen.dart';
 import 'theme/app_theme.dart';
@@ -15,6 +17,8 @@ abstract final class AppRoutes {
   static const contactDetail = '/contact';
   static const quoteEditor = '/quote-editor';
   static const invoice = '/invoice';
+  static const projects = '/projects';
+  static const projectDetail = '/project';
 
   /// Needs a [Quote] as the argument.
   static const quotePreview = '/quote-preview';
@@ -32,6 +36,10 @@ abstract final class AppRoutes {
       ),
       quoteEditor => QuoteEditorScreen(quote: _optionalQuoteArgument(settings)),
       invoice => InvoiceScreen(projectId: _requiredStringArgument(settings)),
+      projects => const ProjectListScreen(),
+      projectDetail => ProjectDetailScreen(
+        projectId: _requiredStringArgument(settings),
+      ),
       quotePreview => QuotePreviewScreen(
         quote: _requiredQuoteArgument(settings),
       ),

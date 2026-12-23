@@ -461,7 +461,7 @@ class _QuotesProjectsCard extends StatelessWidget {
           status: l10n.projectStatus(p.status),
           tone: switch (p.status) {
             ProjectStatus.delivered => ChipTone.success,
-            ProjectStatus.complicated => ChipTone.warning,
+            ProjectStatus.completed => ChipTone.success,
             ProjectStatus.cancelled => ChipTone.danger,
             _ => ChipTone.neutral,
           },

@@ -56,4 +56,17 @@ void main() {
     );
     await service.signOut();
   });
+
+  test('fake Google sign-in creates a user', () async {
+    final service = FakeAuthService();
+    await service.signInWithGoogle();
+    await expectLater(
+      service.user.first,
+      completion(
+        isA<AuthUser>()
+            .having((user) => user.uid, 'uid', 'google-user')
+            .having((user) => user.email, 'email', 'google@example.com'),
+      ),
+    );
+  });
 }

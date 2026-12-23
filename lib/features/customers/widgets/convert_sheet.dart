@@ -40,7 +40,7 @@ class _ConvertFormState extends State<_ConvertForm> {
     },
   );
   late ProjectStatus _status =
-      widget.lead.plannedStatus ?? ProjectStatus.current;
+      widget.lead.plannedStatus ?? ProjectStatus.inProgress;
   DateTime? _deadline;
 
   @override
@@ -104,7 +104,7 @@ class _ConvertFormState extends State<_ConvertForm> {
           gap,
           FieldLabel(l10n.customersFieldPlannedStatus),
           ChoiceChipsRow<ProjectStatus>(
-            options: ProjectStatus.values,
+            options: ProjectStatus.activeValues,
             value: _status,
             display: l10n.projectStatus,
             onChanged: (s) => setState(() => _status = s),

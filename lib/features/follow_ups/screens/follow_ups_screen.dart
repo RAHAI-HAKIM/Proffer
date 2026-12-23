@@ -7,6 +7,7 @@ import '../../../domain/repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../cubit/follow_ups_cubit.dart';
+import '../reminders/reminder_scope.dart';
 import '../widgets/follow_up_card.dart';
 import '../widgets/follow_up_sheet.dart';
 
@@ -108,6 +109,7 @@ class FollowUpsScreen extends StatelessWidget {
               onChanged: context.read<FollowUpsCubit>().setTab,
             ),
             if (state.tab == FollowUpTab.open) ...[
+              const RemindersBlockedNotice(),
               if (state.loaded && state.openCount == 0)
                 EmptyState(message: l10n.followUpsAllCaughtUp),
               ...group(l10n.followUpsOverdue, state.overdue, overdue: true),

@@ -213,7 +213,7 @@ class _FollowUpButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(AppIcons.phone, size: 18, color: colors.danger),
+                AppIcon(AppIcons.calendar, size: 18, color: colors.danger),
                 const SizedBox(width: 6),
                 Text(
                   context.l10n.customersFollowUpAction,

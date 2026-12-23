@@ -99,6 +99,7 @@ class _DashboardViewState extends State<_DashboardView> {
             expectedCents: d.expectedCents,
             collectedCents: d.collectedCents,
             outstandingCents: d.outstandingCents,
+            trend: d.trend,
             hotLeads: d.hotLeads,
             onReviewNewest: () => goTo(AppTab.customers),
           ),

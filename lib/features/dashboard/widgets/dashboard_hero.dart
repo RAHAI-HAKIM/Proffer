@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money.dart';
@@ -13,16 +14,17 @@ class DashboardHero extends StatelessWidget {
     required this.expectedCents,
     required this.collectedCents,
     required this.outstandingCents,
+    required this.trend,
     required this.hotLeads,
     required this.onReviewNewest,
   });
 
   final int expectedCents, collectedCents, outstandingCents;
+
+  /// Tenths of a percent against last month; null hides the chip.
+  final int? trend;
   final List<Contact> hotLeads;
   final VoidCallback onReviewNewest;
-
-  /// Static in the MVP; computed in the final release.
-  static const _trend = '12.4%';
 
   @override
   Widget build(BuildContext context) {
@@ -51,31 +53,7 @@ class DashboardHero extends StatelessWidget {
               Expanded(
                 child: Text(l10n.dashboardExpectedThisMonth, style: muted),
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.heroChip,
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIcon(AppIcons.trend, size: 16, color: colors.accent),
-                      const SizedBox(width: 4),
-                      Text(
-                        _trend,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colors.accent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              if (trend case final trend?) _TrendChip(trend: trend),
             ],
           ),
           const SizedBox(height: 6),
@@ -132,6 +110,56 @@ class DashboardHero extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// `+12.4%`, written the app language's way; `+999%` at most.
+String formatTrend(int trend) {
+  final format = NumberFormat.percentPattern()..maximumFractionDigits = 1;
+  final text = format.format(trend.clamp(-9990, 9990) / 1000);
+  return trend > 0 ? '+$text' : text;
+}
+
+class _TrendChip extends StatelessWidget {
+  const _TrendChip({required this.trend});
+
+  final int trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final color = trend < 0 ? colors.onHero : colors.accent;
+    return Tooltip(
+      message: context.l10n.dashboardTrendHint,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.heroChip,
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (trend != 0) ...[
+                Transform.flip(
+                  flipY: trend < 0,
+                  child: AppIcon(AppIcons.trend, size: 16, color: color),
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                formatTrend(trend),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

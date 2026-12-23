@@ -6,6 +6,7 @@ import '../../../core/clock.dart';
 import '../../../domain/calculations.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
+import 'dashboard_trend.dart';
 
 /// A follow-up with its contact, for "Today's focus".
 class FocusItem {
@@ -42,6 +43,7 @@ class DashboardData {
   const DashboardData({
     this.collectedCents = 0,
     this.outstandingCents = 0,
+    this.trend = 0,
     this.hotLeads = const [],
     this.activeLeads = 0,
     this.newLeadsThisWeek = 0,
@@ -109,6 +111,7 @@ class DashboardData {
     return DashboardData(
       collectedCents: collectedInMonth(payments, today),
       outstandingCents: invoices.fold(0, (sum, i) => sum + i.remainingCents),
+      trend: collectedTrend(payments, today),
       hotLeads: newestLeads.take(2).toList(),
       activeLeads: leads.length,
       newLeadsThisWeek: leads
@@ -131,6 +134,9 @@ class DashboardData {
 
   final int collectedCents, outstandingCents;
   int get expectedCents => collectedCents + outstandingCents;
+
+  /// See [collectedTrend].
+  final int? trend;
 
   /// The two newest leads.
   final List<Contact> hotLeads;

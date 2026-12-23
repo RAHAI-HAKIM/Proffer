@@ -26,7 +26,7 @@ Contact contactFromMap(Map<String, Object?> map) => Contact(
   service: map['service'] as String?,
   budgetCents: map['budget_cents'] as int?,
   stage: _enumOrNull(LeadStage.values, map['stage']),
-  plannedStatus: _enumOrNull(ProjectStatus.values, map['planned_status']),
+  plannedStatus: _projectStatusOrNull(map['planned_status']),
   notes: map['notes'] as String?,
   createdAt: DateTime.parse(map['created_at']! as String),
   updatedAt: DateTime.parse(map['updated_at']! as String),
@@ -65,7 +65,7 @@ Project projectFromMap(Map<String, Object?> map) => Project(
   quoteId: map['quote_id'] as String?,
   title: map['title']! as String,
   agreedPriceCents: map['agreed_price_cents']! as int,
-  status: ProjectStatus.values.byName(map['status']! as String),
+  status: projectStatusFromName(map['status']! as String),
   deadline: _dateOrNull(map['deadline']),
   createdAt: DateTime.parse(map['created_at']! as String),
 );
@@ -133,3 +133,11 @@ T? _enumOrNull<T extends Enum>(List<T> values, Object? name) {
   if (name == null) return null;
   return values.byName(name as String);
 }
+
+ProjectStatus projectStatusFromName(String name) => switch (name) {
+  'current' || 'complicated' => ProjectStatus.inProgress,
+  _ => ProjectStatus.values.byName(name),
+};
+
+ProjectStatus? _projectStatusOrNull(Object? name) =>
+    name == null ? null : projectStatusFromName(name as String);

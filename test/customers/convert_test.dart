@@ -102,7 +102,7 @@ void main() {
           contactId: 'c',
           title: title,
           agreedPriceCents: price,
-          status: ProjectStatus.current,
+          status: ProjectStatus.inProgress,
           createdAt: _now,
         ),
         isNull,

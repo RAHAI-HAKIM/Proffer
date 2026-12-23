@@ -73,7 +73,7 @@ void main() {
       contactId: contact.id,
       title: quote.title,
       agreedPriceCents: quote.totalCents,
-      status: ProjectStatus.current,
+      status: ProjectStatus.inProgress,
       createdAt: DateTime(2026, 6, 24),
       deadline: quote.validUntil,
       quoteId: quote.id,

@@ -9,7 +9,14 @@ enum ContactType { lead, client }
 
 enum LeadStage { newLead, contacted, qualified, followUp }
 
-enum ProjectStatus { current, inProgress, delivered, complicated, cancelled }
+enum ProjectStatus {
+  inProgress,
+  delivered,
+  completed,
+  cancelled;
+
+  static const activeValues = [inProgress, delivered, completed];
+}
 
 enum QuoteStatus { draft, sent, accepted, rejected }
 

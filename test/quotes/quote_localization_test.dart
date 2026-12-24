@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proffer/app/app.dart';
 import 'package:proffer/app/settings_store.dart';
+import 'package:proffer/features/export/quote_pdf_screen.dart';
 import 'package:proffer/features/quotes/screens/quote_preview_screen.dart';
 
 import '../support/test_support.dart';
@@ -30,5 +31,9 @@ void main() {
     expect(find.text('Sous-total'), findsOneWidget);
     expect(find.textContaining('Émis le\n'), findsOneWidget);
     expect(find.text('Marquer comme envoyé'), findsOneWidget);
+
+    await tester.tap(find.text('Partager le PDF'));
+    await tester.pump();
+    expect(find.byType(QuotePdfScreen), findsOneWidget);
   });
 }

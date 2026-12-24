@@ -10,6 +10,7 @@ import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../export/quote_pdf_screen.dart';
 
 /// Placeholder: Agent C replaces the contents and keeps the signature.
 class QuotePreviewScreen extends StatefulWidget {
@@ -237,7 +238,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
         SecondaryButton(
           label: l10n.quotesSharePdf,
           icon: AppIcons.download,
-          onPressed: () => showComingSoon(context),
+          onPressed: () => shareQuotePdf(context, _quote),
         ),
       ],
     );

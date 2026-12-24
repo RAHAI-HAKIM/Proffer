@@ -9,6 +9,7 @@ import '../../../app/theme_cubit.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/cubit/auth_cubit.dart';
+import '../../notifications/push_service.dart';
 import 'push_debug_tile.dart';
 import 'sync_status_tile.dart';
 
@@ -68,6 +69,7 @@ Future<void> showSettingsSheet(BuildContext context) async {
       await Navigator.of(context).pushNamed(AppRoutes.projects);
     case _SignOut():
       shell.go(AppTab.overview);
+      await context.read<PushService>().stop();
       await auth.signOut();
     case null:
       break;

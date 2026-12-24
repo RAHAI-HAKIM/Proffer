@@ -18,7 +18,7 @@ describe("Firebase authentication middleware", () => {
     });
 
     const response = await request(app)
-      .get("/api/v1/users/me")
+      .get("/v1/users/me")
       .set("Authorization", "Bearer valid-token");
 
     assert.equal(response.status, 200);
@@ -35,9 +35,9 @@ describe("Firebase authentication middleware", () => {
       repository: new FakeSyncRepository(),
     });
 
-    const missing = await request(app).get("/api/v1/users/me");
+    const missing = await request(app).get("/v1/users/me");
     const invalid = await request(app)
-      .get("/api/v1/users/me")
+      .get("/v1/users/me")
       .set("Authorization", "Bearer invalid-token");
 
     for (const response of [missing, invalid]) {
@@ -54,7 +54,7 @@ describe("Firebase authentication middleware", () => {
     });
 
     const response = await request(app)
-      .post("/api/v1/sync/push")
+      .post("/v1/sync/push")
       .set("Authorization", "Bearer valid-token")
       .send({ uid: "user-b", mutations: [] });
 
@@ -74,10 +74,10 @@ describe("Firebase authentication middleware", () => {
     });
 
     const pull = await request(app)
-      .get("/api/v1/sync?since=0&uid=user-b")
+      .get("/v1/sync?since=0&uid=user-b")
       .set("Authorization", "Bearer account-a-token");
     const push = await request(app)
-      .post("/api/v1/sync/push")
+      .post("/v1/sync/push")
       .set("Authorization", "Bearer account-a-token")
       .send({
         mutations: [
@@ -114,7 +114,7 @@ describe("Firebase authentication middleware", () => {
     });
 
     const response = await request(app)
-      .post("/api/v1/sync/push")
+      .post("/v1/sync/push")
       .set("Authorization", "Bearer valid")
       .send({
         mutations: [
@@ -153,7 +153,7 @@ describe("Firebase authentication middleware", () => {
     });
     const pushContact = (token: string, mutationId: string, name: string) =>
       request(app)
-        .post("/api/v1/sync/push")
+        .post("/v1/sync/push")
         .set("Authorization", `Bearer ${token}`)
         .send({
           mutations: [
@@ -181,7 +181,7 @@ describe("Firebase authentication middleware", () => {
       200,
     );
     const accountB = await request(app)
-      .get("/api/v1/sync?since=0")
+      .get("/v1/sync?since=0")
       .set("Authorization", "Bearer account-b-token");
     assert.deepEqual(accountB.body.changes, []);
 
@@ -190,7 +190,7 @@ describe("Firebase authentication middleware", () => {
       200,
     );
     const accountA = await request(app)
-      .get("/api/v1/sync?since=0")
+      .get("/v1/sync?since=0")
       .set("Authorization", "Bearer account-a-token");
     assert.equal(accountA.body.changes[0].payload.name, "Account A");
   });
@@ -225,7 +225,7 @@ describe("Firebase authentication middleware", () => {
     };
     const push = () =>
       request(app)
-        .post("/api/v1/sync/push")
+        .post("/v1/sync/push")
         .set("Authorization", "Bearer valid")
         .send({ mutations: [mutation] });
 

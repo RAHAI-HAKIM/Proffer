@@ -65,7 +65,7 @@ describe("server-generated push notifications", () => {
     });
 
     const response = await request(app)
-      .post("/api/v1/sync/push")
+      .post("/v1/sync/push")
       .set("Authorization", "Bearer valid")
       .send({
         mutations: [

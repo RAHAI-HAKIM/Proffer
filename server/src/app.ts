@@ -29,8 +29,8 @@ export function createApp({
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb", strict: true }));
-  app.use("/api/v1", requireAuth(verifier));
-  app.get("/api/v1/users/me", async (request, response, next) => {
+  app.use("/v1", requireAuth(verifier));
+  app.get("/v1/users/me", async (request, response, next) => {
     try {
       const uid = authenticatedUid(request);
       response.json({
@@ -41,7 +41,7 @@ export function createApp({
       next(error);
     }
   });
-  app.get("/api/v1/sync", async (request, response, next) => {
+  app.get("/v1/sync", async (request, response, next) => {
     const since = z.coerce.number().int().nonnegative().safeParse(request.query.since ?? "0");
     if (!since.success) {
       next(new ApiError(400, "invalid_since", "since must be a non-negative integer"));
@@ -58,7 +58,7 @@ export function createApp({
       next(error);
     }
   });
-  app.post("/api/v1/sync/push", async (request, response, next) => {
+  app.post("/v1/sync/push", async (request, response, next) => {
     const body = pushBodySchema.safeParse(request.body);
     if (!body.success) {
       next(
@@ -110,7 +110,7 @@ export function createApp({
       next(error);
     }
   });
-  app.post("/api/v1/device-tokens", async (request, response, next) => {
+  app.post("/v1/device-tokens", async (request, response, next) => {
     const input = deviceTokenSchema.safeParse(request.body);
     if (!input.success) {
       next(new ApiError(400, "invalid_request", "token and deviceId are required"));
@@ -127,7 +127,7 @@ export function createApp({
       next(error);
     }
   });
-  app.delete("/api/v1/device-tokens/:token", async (request, response, next) => {
+  app.delete("/v1/device-tokens/:token", async (request, response, next) => {
     const token = z.string().min(1).max(4096).safeParse(request.params.token);
     if (!token.success) {
       next(new ApiError(400, "invalid_token", "A valid device token is required"));

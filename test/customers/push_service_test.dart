@@ -57,7 +57,7 @@ class FakeMessaging implements MessagingSource {
   Stream<PushMessage> get onMessageOpenedApp => opened.stream;
 }
 
-/// Stands in for `users/{uid}.fcmTokens`.
+/// Stands in for the authenticated device-token API.
 class FakeTokenStore implements TokenStore {
   final tokens = <String, Set<String>>{};
 

@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:proffer/app/app.dart';
 import 'package:proffer/app/app_services.dart';
 import 'package:proffer/app/settings_store.dart';
+import 'package:proffer/features/auth/auth_service.dart';
 import 'package:proffer/features/auth/screens/login_screen.dart';
 import 'package:proffer/features/dashboard/screens/dashboard_screen.dart';
+import 'package:proffer/features/notifications/push_service.dart';
 import 'package:proffer/features/payments/screens/payments_screen.dart';
 import 'package:proffer/shared/widgets/widgets.dart';
 
@@ -41,6 +43,50 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Finder get _settingsButton =>
     find.byWidgetPredicate((w) => w is AppIcon && w.name == AppIcons.settings);
+
+class _OrderedAuthService implements AuthService {
+  _OrderedAuthService(this.delegate, this.events);
+
+  final AuthService delegate;
+  final List<String> events;
+
+  @override
+  Stream<AuthUser?> get user => delegate.user;
+
+  @override
+  Future<void> signIn({required String email, required String password}) =>
+      delegate.signIn(email: email, password: password);
+
+  @override
+  Future<void> signInWithGoogle() => delegate.signInWithGoogle();
+
+  @override
+  Future<void> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) => delegate.signUp(name: name, email: email, password: password);
+
+  @override
+  Future<void> resetPassword(String email) => delegate.resetPassword(email);
+
+  @override
+  Future<void> signOut() {
+    events.add('signOut');
+    return delegate.signOut();
+  }
+}
+
+class _OrderedPushService extends NoopPushService {
+  _OrderedPushService(this.events);
+
+  final List<String> events;
+
+  @override
+  Future<void> stop() async {
+    events.add('stopPush');
+  }
+}
 
 Future<void> _openSettings(WidgetTester tester) async {
   await _tap(tester, _settingsButton);
@@ -238,6 +284,25 @@ void main() {
       expect(find.text('second@example.com'), findsOneWidget);
     },
   );
+
+  testWidgets('removes the push token before signing out', (tester) async {
+    final base = AppServices.fake();
+    await base.auth.signIn(email: testAuthEmail, password: testAuthPassword);
+    final events = <String>[];
+    final services = AppServices(
+      repositories: base.repositories,
+      auth: _OrderedAuthService(base.auth, events),
+      sync: base.sync,
+      push: _OrderedPushService(events),
+      settings: base.settings,
+    );
+    await _pumpApp(tester, services: services);
+
+    await _openSettings(tester);
+    await _tap(tester, find.text('Sign out'));
+
+    expect(events.indexOf('stopPush'), lessThan(events.indexOf('signOut')));
+  });
 
   testWidgets('the chosen theme also applies to the sign-in screen', (
     tester,

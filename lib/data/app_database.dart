@@ -53,6 +53,38 @@ class AppDatabase {
       date TEXT NOT NULL, method TEXT NOT NULL, note TEXT
     )
     ''',
+    '''
+    CREATE TABLE sync_outbox(
+      mutation_id TEXT PRIMARY KEY,
+      uid TEXT,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      operation TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      base_revision INTEGER NOT NULL,
+      client_updated_at TEXT NOT NULL,
+      source_device_id TEXT NOT NULL,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      created_at TEXT NOT NULL
+    )
+    ''',
+    '''
+    CREATE TABLE sync_revisions(
+      uid TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      PRIMARY KEY(uid, entity_type, entity_id)
+    )
+    ''',
+    'CREATE TABLE sync_state(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    '''
+    CREATE TABLE device_identity(
+      id INTEGER PRIMARY KEY CHECK(id = 1),
+      device_id TEXT NOT NULL
+    )
+    ''',
   ];
 
   static Future<AppDatabase> open({
@@ -65,7 +97,7 @@ class AppDatabase {
     final db = await selectedFactory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onConfigure: (database) async {
           await database.execute('PRAGMA foreign_keys = ON');
         },
@@ -74,12 +106,28 @@ class AppDatabase {
             await database.execute(statement);
           }
         },
+        onUpgrade: (database, oldVersion, _) async {
+          if (oldVersion < 2) {
+            for (final statement in _schema.skip(6)) {
+              await database.execute(statement);
+            }
+          }
+        },
       ),
     );
     return AppDatabase(db);
   }
 
+  Future<void> clearEntities() => database.transaction(_clearEntities);
+
   Future<void> clearAll() => database.transaction((transaction) async {
+    await _clearEntities(transaction);
+    for (final table in ['sync_outbox', 'sync_revisions', 'sync_state']) {
+      await transaction.delete(table);
+    }
+  });
+
+  Future<void> _clearEntities(DatabaseExecutor executor) async {
     for (final table in [
       'payments',
       'projects',
@@ -88,9 +136,9 @@ class AppDatabase {
       'follow_ups',
       'contacts',
     ]) {
-      await transaction.delete(table);
+      await executor.delete(table);
     }
-  });
+  }
 
   Future<void> close() => database.close();
 }

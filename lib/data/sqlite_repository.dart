@@ -8,6 +8,7 @@ import '../domain/repository.dart';
 import 'app_database.dart';
 import 'contact_rules.dart';
 import 'mappers.dart';
+import 'remote/sqlite_sync_outbox.dart';
 
 typedef EntityToMap<T extends Entity> = Map<String, Object?> Function(T item);
 typedef EntityFromMap<T extends Entity> = T Function(Map<String, Object?> map);
@@ -18,12 +19,16 @@ class SqliteRepository<T extends Entity> implements Repository<T> {
     required this.table,
     required this.toMap,
     required this.fromMap,
-  });
+    this.outbox,
+    this.entityType,
+  }) : assert((outbox == null) == (entityType == null));
 
   final AppDatabase database;
   final String table;
   final EntityToMap<T> toMap;
   final EntityFromMap<T> fromMap;
+  final SqliteSyncOutbox? outbox;
+  final String? entityType;
   final _changes = StreamController<void>.broadcast();
 
   @override
@@ -48,9 +53,17 @@ class SqliteRepository<T extends Entity> implements Repository<T> {
 
   @override
   Future<void> save(T item) async {
-    await database.database.transaction(
-      (transaction) => saveRow(transaction, item, toMap(item)),
-    );
+    await database.database.transaction((transaction) async {
+      final values = toMap(item);
+      await saveRow(transaction, item, values);
+      await outbox?.enqueue(
+        transaction,
+        entityType: entityType!,
+        entityId: item.id,
+        operation: 'upsert',
+        payload: values,
+      );
+    });
     notifyChanged();
   }
 
@@ -73,11 +86,23 @@ class SqliteRepository<T extends Entity> implements Repository<T> {
 
   @override
   Future<void> delete(String id) async {
-    final deleted = await database.database.delete(
-      table,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    var deleted = 0;
+    await database.database.transaction((transaction) async {
+      deleted = await transaction.delete(
+        table,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (deleted > 0) {
+        await outbox?.enqueue(
+          transaction,
+          entityType: entityType!,
+          entityId: id,
+          operation: 'delete',
+          payload: {'id': id},
+        );
+      }
+    });
     if (deleted > 0) notifyChanged();
   }
 
@@ -88,13 +113,17 @@ class SqliteRepository<T extends Entity> implements Repository<T> {
 
 class SqliteContactRepository extends SqliteRepository<Contact>
     implements ContactDeleteRules {
-  SqliteContactRepository(AppDatabase database)
-    : super(
-        database: database,
-        table: 'contacts',
-        toMap: contactToMap,
-        fromMap: contactFromMap,
-      );
+  SqliteContactRepository(
+    AppDatabase database, {
+    required SqliteSyncOutbox outbox,
+  }) : super(
+         database: database,
+         table: 'contacts',
+         toMap: contactToMap,
+         fromMap: contactFromMap,
+         outbox: outbox,
+         entityType: 'contacts',
+       );
 
   @override
   Future<void> delete(String id) => deleteContact(id);
@@ -118,24 +147,53 @@ class SqliteContactRepository extends SqliteRepository<Contact>
       if ((quote ?? 0) > 0 || (project ?? 0) > 0) {
         throw const ContactInUseException();
       }
+      final followUps = await transaction.query(
+        'follow_ups',
+        columns: ['id'],
+        where: 'contact_id = ?',
+        whereArgs: [id],
+      );
       deleted = await transaction.delete(
         'contacts',
         where: 'id = ?',
         whereArgs: [id],
       );
+      if (deleted > 0) {
+        for (final followUp in followUps) {
+          final followUpId = followUp['id']! as String;
+          await outbox!.enqueue(
+            transaction,
+            entityType: 'followUps',
+            entityId: followUpId,
+            operation: 'delete',
+            payload: {'id': followUpId},
+          );
+        }
+        await outbox!.enqueue(
+          transaction,
+          entityType: entityType!,
+          entityId: id,
+          operation: 'delete',
+          payload: {'id': id},
+        );
+      }
     });
     if (deleted > 0) notifyChanged();
   }
 }
 
 class SqliteQuoteRepository extends SqliteRepository<Quote> {
-  SqliteQuoteRepository(AppDatabase database)
-    : super(
-        database: database,
-        table: 'quotes',
-        toMap: quoteToMap,
-        fromMap: quoteFromMap,
-      );
+  SqliteQuoteRepository(
+    AppDatabase database, {
+    required SqliteSyncOutbox outbox,
+  }) : super(
+         database: database,
+         table: 'quotes',
+         toMap: quoteToMap,
+         fromMap: quoteFromMap,
+         outbox: outbox,
+         entityType: 'quotes',
+       );
 
   @override
   Future<List<Quote>> getAll() async {
@@ -157,7 +215,8 @@ class SqliteQuoteRepository extends SqliteRepository<Quote> {
   @override
   Future<void> save(Quote item) async {
     await database.database.transaction((transaction) async {
-      final values = quoteToMap(item)..remove('items');
+      final payload = quoteToMap(item);
+      final values = Map<String, Object?>.of(payload)..remove('items');
       await saveRow(transaction, item, values);
       await transaction.delete(
         'line_items',
@@ -171,6 +230,13 @@ class SqliteQuoteRepository extends SqliteRepository<Quote> {
           'position': index,
         });
       }
+      await outbox!.enqueue(
+        transaction,
+        entityType: entityType!,
+        entityId: item.id,
+        operation: 'upsert',
+        payload: payload,
+      );
     });
     notifyChanged();
   }

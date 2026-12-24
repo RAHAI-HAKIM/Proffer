@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
@@ -71,7 +70,7 @@ abstract interface class MessagingSource {
   Future<PushMessage?> getInitialMessage();
 }
 
-/// Where a user's device tokens are kept: `users/{uid}.fcmTokens`.
+/// Registers a user's device token with the authenticated backend.
 abstract interface class TokenStore {
   Future<void> addToken(String uid, String token);
   Future<void> removeToken(String uid, String token);
@@ -87,18 +86,16 @@ abstract interface class ForegroundPush {
 
 /// Push notifications with Firebase Cloud Messaging.
 ///
-/// [start] asks for permission, saves the device token on the user's
-/// document, follows token refreshes and joins [pushTopic]. [stop] undoes
+/// [start] asks for permission, registers the device token through the backend,
+/// follows token refreshes and joins [pushTopic]. [stop] undoes
 /// that. Nothing here throws: a phone without Google Play services, or no
 /// network, only means no notifications.
 class FcmPushService implements PushService, ForegroundPush {
   FcmPushService({required this.messaging, required this.tokens});
 
   /// The real Firebase services. Call after `Firebase.initializeApp`.
-  factory FcmPushService.firebase() => FcmPushService(
-    messaging: FirebaseMessagingSource(),
-    tokens: FirestoreTokenStore(),
-  );
+  factory FcmPushService.firebase({required TokenStore tokens}) =>
+      FcmPushService(messaging: FirebaseMessagingSource(), tokens: tokens);
 
   final MessagingSource messaging;
   final TokenStore tokens;
@@ -246,19 +243,4 @@ class FirebaseMessagingSource implements MessagingSource {
     final message = await _m.getInitialMessage();
     return message == null ? null : PushMessage.fromRemote(message);
   }
-}
-
-class FirestoreTokenStore implements TokenStore {
-  DocumentReference<Map<String, dynamic>> _user(String uid) =>
-      FirebaseFirestore.instance.collection('users').doc(uid);
-
-  @override
-  Future<void> addToken(String uid, String token) => _user(uid).set({
-    'fcmTokens': FieldValue.arrayUnion([token]),
-  }, SetOptions(merge: true));
-
-  @override
-  Future<void> removeToken(String uid, String token) => _user(uid).set({
-    'fcmTokens': FieldValue.arrayRemove([token]),
-  }, SetOptions(merge: true));
 }

@@ -1,11 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../data/app_database.dart';
 import '../data/app_repositories.dart';
 import '../data/in_memory_repository.dart';
-import '../data/remote/firestore_sync_service.dart';
-import '../data/remote/firestore_sync_store.dart';
+import '../data/remote/rest_api_client.dart';
+import '../data/remote/rest_sync_service.dart';
+import '../data/remote/rest_token_store.dart';
 import '../data/seed_data.dart';
 import '../domain/models.dart';
 import '../features/auth/auth_service.dart';
@@ -48,23 +48,32 @@ class AppServices {
   static Future<AppServices> production() async {
     final database = await AppDatabase.open();
     final repositories = AppRepositories.sqlite(database);
+    final outbox = repositories.syncOutbox!;
     final settings = await SharedPreferencesSettingsStore.load();
+    final api = RestApiClient(
+      baseUri: defaultProfferApiUri,
+      tokens: FirebaseIdTokenProvider(FirebaseAuth.instance),
+    );
     return AppServices(
       repositories: repositories,
       auth: FirebaseAuthService(FirebaseAuth.instance),
-      sync: FirestoreSyncService(
+      sync: RestSyncService(
         repositories: repositories,
-        store: FirestoreSyncStore(
-          firestore: FirebaseFirestore.instance,
-          auth: FirebaseAuth.instance,
-        ),
+        outbox: outbox,
+        api: api,
         readLastUid: () async => settings.lastSignedInUid,
         writeLastUid: settings.setLastSignedInUid,
       ),
-      push: FcmPushService.firebase(),
+      push: FcmPushService.firebase(
+        tokens: RestTokenStore(api: api, deviceId: () => outbox.deviceId),
+      ),
       settings: settings,
     );
   }
 
-  Future<void> clearLocalData() => repositories.clearAll();
+  Future<void> clearLocalData() async {
+    await repositories.clearEntities();
+    final uid = settings.lastSignedInUid;
+    if (uid != null) await repositories.syncOutbox?.resetUserProgress(uid);
+  }
 }

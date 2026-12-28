@@ -10,6 +10,51 @@ const dateSchema = z.string().refine(
 );
 const nullableString = z.string().nullable().optional();
 
+export const intakeSubmissionSchema = z.strictObject({
+  shareToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  submissionId: idSchema,
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().email().max(254),
+  phone: z
+    .string()
+    .trim()
+    .min(3)
+    .max(32)
+    .regex(/^[+()\d.\s-]+$/)
+    .refine((value) => /\d/.test(value)),
+  service: z.string().trim().min(1).max(120),
+  note: z.string().trim().max(2000).optional(),
+});
+
+export type IntakeLeadInput = Omit<
+  z.infer<typeof intakeSubmissionSchema>,
+  "shareToken" | "submissionId"
+>;
+
+export const intakeLeadSchema = z.strictObject({
+  id: idSchema,
+  type: z.literal("lead"),
+  name: z.string(),
+  company: z.null(),
+  email: z.string(),
+  phone: z.string(),
+  service: z.string(),
+  budget_cents: z.null(),
+  stage: z.literal("newLead"),
+  planned_status: z.null(),
+  notes: z.string().nullable(),
+  created_at: dateSchema,
+  updated_at: dateSchema,
+});
+
+export type IntakeLead = z.infer<typeof intakeLeadSchema>;
+
+export interface IntakeLeadResult {
+  lead: IntakeLead;
+  revision: number;
+  created: boolean;
+}
+
 const lineItemSchema = z.strictObject({
   id: idSchema,
   name: z.string().min(1),

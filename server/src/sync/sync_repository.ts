@@ -1,4 +1,10 @@
-import type { PushResult, StoredChange, SyncMutation } from "./types.js";
+import type {
+  IntakeLeadInput,
+  IntakeLeadResult,
+  PushResult,
+  StoredChange,
+  SyncMutation,
+} from "./types.js";
 
 export interface SyncRepository {
   getServerRevision(uid: string): Promise<number>;
@@ -16,4 +22,12 @@ export interface SyncRepository {
   getDeviceTokens(
     uid: string,
   ): Promise<Array<{ token: string; deviceId: string }>>;
+  rotateIntakeLink(uid: string, token: string): Promise<void>;
+  revokeIntakeLink(uid: string): Promise<void>;
+  getIntakeLinkOwner(token: string): Promise<string | undefined>;
+  createIntakeLead(
+    uid: string,
+    submissionId: string,
+    input: IntakeLeadInput,
+  ): Promise<IntakeLeadResult>;
 }

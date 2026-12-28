@@ -9,6 +9,7 @@ import { ApiError, errorHandler } from "./errors.js";
 import type { SyncRepository } from "./sync/sync_repository.js";
 import { intakeSubmissionSchema, pushBodySchema } from "./sync/types.js";
 import type { PushNotifier } from "./notifications/push_notifier.js";
+import { renderPublicIntakeForm } from "./intake/public_form.js";
 import { z } from "zod";
 
 interface AppDependencies {
@@ -65,6 +66,27 @@ export function createApp({
     } catch (error) {
       next(error);
     }
+  });
+  app.get("/v1/intake-form", (_request, response) => {
+    const nonce = randomBytes(18).toString("base64url");
+    response
+      .set({
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": [
+          "default-src 'none'",
+          "style-src 'unsafe-inline'",
+          `script-src 'nonce-${nonce}'`,
+          "connect-src 'self'",
+          "form-action 'none'",
+          "base-uri 'none'",
+          "frame-ancestors 'none'",
+        ].join("; "),
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+      })
+      .type("html")
+      .send(renderPublicIntakeForm(nonce));
   });
   app.use("/v1", requireAuth(verifier));
   app.post("/v1/intake-links", async (request, response, next) => {

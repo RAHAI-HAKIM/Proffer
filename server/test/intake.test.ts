@@ -5,6 +5,70 @@ import { createApp } from "../src/app.js";
 import { FakeSyncRepository } from "./fakes.js";
 
 describe("public lead intake", () => {
+  it("serves the intake form anonymously with a nonce-based CSP", async () => {
+    let verificationCount = 0;
+    const app = createApp({
+      verifier: {
+        verifyIdToken: async () => {
+          verificationCount++;
+          throw new Error("The public form should not require account auth");
+        },
+      },
+      repository: new FakeSyncRepository(),
+    });
+
+    const response = await request(app).get("/v1/intake-form").expect(200);
+    const policy = response.headers["content-security-policy"];
+    assert.ok(typeof policy === "string");
+    const nonce = policy.match(/script-src 'nonce-([^']+)'/)?.[1];
+
+    assert.match(response.headers["content-type"], /text\/html/);
+    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(response.headers["referrer-policy"], "no-referrer");
+    assert.ok(nonce);
+    assert.ok(response.text.includes(`<script nonce="${nonce}">`));
+    assert.equal(verificationCount, 0);
+  });
+
+  it("requires account auth for link management but accepts public submissions", async () => {
+    const repository = new FakeSyncRepository();
+    const app = createApp({
+      verifier: { verifyIdToken: async () => ({ uid: "user-a" }) },
+      repository,
+    });
+
+    const unauthenticatedCreate = await request(app)
+      .post("/v1/intake-links")
+      .expect(401);
+    assert.equal(unauthenticatedCreate.body.error.code, "unauthenticated");
+
+    const link = await request(app)
+      .post("/v1/intake-links")
+      .set("Authorization", "Bearer valid")
+      .expect(201);
+    const unauthenticatedRevoke = await request(app)
+      .delete("/v1/intake-links")
+      .expect(401);
+    assert.equal(unauthenticatedRevoke.body.error.code, "unauthenticated");
+
+    const submission = await request(app)
+      .post("/v1/intake")
+      .send({
+        shareToken: link.body.shareToken,
+        submissionId: "public-submission-123",
+        name: "Ada Example",
+        email: "ada@example.com",
+        phone: "+1 555 0100",
+        service: "Website design",
+      })
+      .expect(201);
+    assert.equal(submission.body.lead.type, "lead");
+    assert.equal(
+      (await repository.getChanges("user-a", 0)).changes.length,
+      1,
+    );
+  });
+
   it("creates one lead for a stable submission ID and returns it on replay", async () => {
     const repository = new FakeSyncRepository();
     const app = createApp({

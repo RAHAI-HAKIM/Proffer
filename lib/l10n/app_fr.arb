@@ -444,6 +444,7 @@
   "intakeLinkError": "Impossible de charger ou modifier le lien. Réessayez.",
   "intakeLeadsTitle": "Prospects",
   "intakeRefreshLeads": "Synchroniser les prospects",
+  "intakeEntryPoint": "Formulaire public",
   "intakeLeadsEmpty": "Aucun prospect. Les nouvelles demandes apparaîtront ici après synchronisation.",
   "intakeLeadsError": "Impossible de synchroniser ou charger les prospects. Réessayez.",
   "intakeReplaceConfirmTitle": "Remplacer le lien du formulaire public ?",

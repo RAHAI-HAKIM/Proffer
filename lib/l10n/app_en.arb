@@ -479,6 +479,7 @@
   "intakeLinkError": "Could not load or update the share link. Try again.",
   "intakeLeadsTitle": "Leads",
   "intakeRefreshLeads": "Sync leads",
+  "intakeEntryPoint": "Public intake",
   "intakeLeadsEmpty": "No leads yet. New inquiries will appear here after syncing.",
   "intakeLeadsError": "Could not sync or load leads. Try again.",
   "intakeReplaceConfirmTitle": "Replace the public form link?",

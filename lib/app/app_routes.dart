@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/models.dart';
 import '../features/customers/screens/contact_detail_screen.dart';
 import '../features/follow_ups/screens/follow_ups_screen.dart';
+import '../features/intake/screens/incoming_leads_screen.dart';
 import '../features/payments/screens/invoice_screen.dart';
 import '../features/projects/screens/project_detail_screen.dart';
 import '../features/projects/screens/project_list_screen.dart';
@@ -19,6 +20,7 @@ abstract final class AppRoutes {
   static const invoice = '/invoice';
   static const projects = '/projects';
   static const projectDetail = '/project';
+  static const incomingLeads = '/incoming-leads';
 
   /// Needs a [Quote] as the argument.
   static const quotePreview = '/quote-preview';
@@ -37,6 +39,7 @@ abstract final class AppRoutes {
       quoteEditor => QuoteEditorScreen(quote: _optionalQuoteArgument(settings)),
       invoice => InvoiceScreen(projectId: _requiredStringArgument(settings)),
       projects => const ProjectListScreen(),
+      incomingLeads => const IncomingLeadsScreen(),
       projectDetail => ProjectDetailScreen(
         projectId: _requiredStringArgument(settings),
       ),

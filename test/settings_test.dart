@@ -294,6 +294,7 @@ void main() {
       auth: _OrderedAuthService(base.auth, events),
       sync: base.sync,
       push: _OrderedPushService(events),
+      intakeLinks: base.intakeLinks,
       settings: base.settings,
     );
     await _pumpApp(tester, services: services);

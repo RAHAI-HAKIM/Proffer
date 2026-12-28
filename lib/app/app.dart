@@ -8,6 +8,7 @@ import '../features/auth/cubit/auth_cubit.dart';
 import '../features/auth/screens/auth_gate.dart';
 import '../features/notifications/push_service.dart';
 import '../data/remote/sync_service.dart';
+import '../data/remote/intake_link_service.dart';
 import '../data/app_repositories.dart';
 import '../l10n/app_localizations.dart';
 import 'app_services.dart';
@@ -34,6 +35,9 @@ class ProfferApp extends StatelessWidget {
         ),
         RepositoryProvider<AuthService>.value(value: appServices.auth),
         RepositoryProvider<SyncService>.value(value: appServices.sync),
+        RepositoryProvider<IntakeLinkService>.value(
+          value: appServices.intakeLinks,
+        ),
         RepositoryProvider<PushService>.value(value: appServices.push),
         RepositoryProvider<SettingsStore>.value(value: appServices.settings),
         RepositoryProvider<Repository<Contact>>.value(

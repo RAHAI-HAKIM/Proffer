@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/app_routes.dart';
 import '../../../domain/models.dart';
 import '../../../domain/repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -101,6 +102,18 @@ class _CustomersViewState extends State<_CustomersView> {
               value: state.segment,
               onChanged: cubit.setSegment,
             ),
+            if (isLeads) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SecondaryButton(
+                  label: l10n.intakeEntryPoint,
+                  icon: AppIcons.arrowRight,
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.incomingLeads),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [

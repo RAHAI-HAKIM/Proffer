@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import express, { type Express } from "express";
 import {
   authenticatedUid,
@@ -6,8 +7,9 @@ import {
 } from "./auth.js";
 import { ApiError, errorHandler } from "./errors.js";
 import type { SyncRepository } from "./sync/sync_repository.js";
-import { pushBodySchema } from "./sync/types.js";
+import { intakeSubmissionSchema, pushBodySchema } from "./sync/types.js";
 import type { PushNotifier } from "./notifications/push_notifier.js";
+import { renderPublicIntakeForm } from "./intake/public_form.js";
 import { z } from "zod";
 
 interface AppDependencies {
@@ -29,7 +31,81 @@ export function createApp({
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb", strict: true }));
+  app.post("/v1/intake", async (request, response, next) => {
+    const input = intakeSubmissionSchema.safeParse(request.body);
+    if (!input.success) {
+      next(
+        new ApiError(
+          400,
+          "invalid_request",
+          input.error.issues.map((issue) => issue.message).join("; "),
+        ),
+      );
+      return;
+    }
+    try {
+      const uid = await repository.getIntakeLinkOwner(input.data.shareToken);
+      if (!uid) {
+        throw new ApiError(
+          401,
+          "invalid_intake_link",
+          "The intake link is invalid or expired",
+        );
+      }
+      const { shareToken: _shareToken, submissionId, ...lead } = input.data;
+      const result = await repository.createIntakeLead(
+        uid,
+        submissionId,
+        lead,
+      );
+      response.status(result.created ? 201 : 200).json({
+        lead: result.lead,
+        revision: result.revision,
+        duplicate: !result.created,
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.get("/v1/intake-form", (_request, response) => {
+    const nonce = randomBytes(18).toString("base64url");
+    response
+      .set({
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": [
+          "default-src 'none'",
+          "style-src 'unsafe-inline'",
+          `script-src 'nonce-${nonce}'`,
+          "connect-src 'self'",
+          "form-action 'none'",
+          "base-uri 'none'",
+          "frame-ancestors 'none'",
+        ].join("; "),
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+      })
+      .type("html")
+      .send(renderPublicIntakeForm(nonce));
+  });
   app.use("/v1", requireAuth(verifier));
+  app.post("/v1/intake-links", async (request, response, next) => {
+    try {
+      const token = randomBytes(32).toString("base64url");
+      await repository.rotateIntakeLink(authenticatedUid(request), token);
+      response.status(201).json({ shareToken: token });
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.delete("/v1/intake-links", async (request, response, next) => {
+    try {
+      await repository.revokeIntakeLink(authenticatedUid(request));
+      response.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  });
   app.get("/v1/users/me", async (request, response, next) => {
     try {
       const uid = authenticatedUid(request);

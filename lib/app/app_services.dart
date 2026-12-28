@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../data/app_database.dart';
 import '../data/app_repositories.dart';
 import '../data/in_memory_repository.dart';
+import '../data/remote/intake_link_service.dart';
 import '../data/remote/rest_api_client.dart';
 import '../data/remote/rest_sync_service.dart';
 import '../data/remote/rest_token_store.dart';
@@ -19,6 +20,7 @@ class AppServices {
     required this.auth,
     required this.sync,
     required this.push,
+    required this.intakeLinks,
     required this.settings,
   });
 
@@ -26,6 +28,7 @@ class AppServices {
   final AuthService auth;
   final SyncService sync;
   final PushService push;
+  final IntakeLinkService intakeLinks;
   final SettingsStore settings;
 
   factory AppServices.fake() {
@@ -41,6 +44,7 @@ class AppServices {
       auth: FakeAuthService(),
       sync: NoopSyncService(),
       push: NoopPushService(),
+      intakeLinks: FakeIntakeLinkService(),
       settings: MemorySettingsStore(),
     );
   }
@@ -66,6 +70,10 @@ class AppServices {
       ),
       push: FcmPushService.firebase(
         tokens: RestTokenStore(api: api, deviceId: () => outbox.deviceId),
+      ),
+      intakeLinks: RestIntakeLinkService(
+        api: api,
+        tokens: SqliteIntakeLinkTokenStore(database),
       ),
       settings: settings,
     );

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   FieldPath,
   FieldValue,
@@ -11,7 +11,10 @@ import type { SyncRepository } from "./sync_repository.js";
 import {
   entityRevisionKey,
   entityTypes,
+  intakeLeadSchema,
   type EntityType,
+  type IntakeLeadInput,
+  type IntakeLeadResult,
   type PushResult,
   type StoredChange,
   type SyncMutation,
@@ -247,8 +250,172 @@ export class FirestoreSyncRepository implements SyncRepository {
     });
   }
 
+  async rotateIntakeLink(uid: string, token: string): Promise<void> {
+    const tokenDigest = tokenHash(token);
+    const linkRef = this._intakeLinkDocument(uid);
+    const tokenRef = this._intakeTokenCollection().doc(tokenDigest);
+    await this.firestore.runTransaction(async (transaction) => {
+      const [linkSnapshot, tokenSnapshot] = await transaction.getAll(
+        linkRef,
+        tokenRef,
+      );
+      const currentTokenHash = linkSnapshot.data()?.tokenHash;
+      if (tokenSnapshot.exists && tokenSnapshot.data()?.uid !== uid) {
+        throw new ApiError(
+          409,
+          "intake_link_conflict",
+          "Could not create an intake link",
+        );
+      }
+      if (
+        typeof currentTokenHash === "string" &&
+        currentTokenHash !== tokenDigest
+      ) {
+        transaction.delete(this._intakeTokenCollection().doc(currentTokenHash));
+      }
+      transaction.set(tokenRef, {
+        uid,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      transaction.set(linkRef, {
+        tokenHash: tokenDigest,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  async revokeIntakeLink(uid: string): Promise<void> {
+    const linkRef = this._intakeLinkDocument(uid);
+    await this.firestore.runTransaction(async (transaction) => {
+      const linkSnapshot = await transaction.get(linkRef);
+      const tokenDigest = linkSnapshot.data()?.tokenHash;
+      if (!linkSnapshot.exists || typeof tokenDigest !== "string") return;
+      transaction.delete(this._intakeTokenCollection().doc(tokenDigest));
+      transaction.delete(linkRef);
+    });
+  }
+
+  async getIntakeLinkOwner(token: string): Promise<string | undefined> {
+    const snapshot = await this._intakeTokenCollection()
+      .doc(tokenHash(token))
+      .get();
+    const uid = snapshot.data()?.uid;
+    return typeof uid === "string" && uid.length > 0 ? uid : undefined;
+  }
+
+  async createIntakeLead(
+    uid: string,
+    submissionId: string,
+    input: IntakeLeadInput,
+  ): Promise<IntakeLeadResult> {
+    const now = Timestamp.now();
+    const timestamp = now.toDate().toISOString();
+    const lead = intakeLeadSchema.parse({
+      id: randomUUID(),
+      type: "lead",
+      name: input.name,
+      company: null,
+      email: input.email,
+      phone: input.phone,
+      service: input.service,
+      budget_cents: null,
+      stage: "newLead",
+      planned_status: null,
+      notes: input.note ?? null,
+      created_at: timestamp,
+      updated_at: timestamp,
+    });
+    const fingerprint = createHash("sha256")
+      .update(
+        stableStringify({
+          name: input.name,
+          email: input.email,
+          phone: input.phone,
+          service: input.service,
+          note: input.note ?? null,
+        }),
+      )
+      .digest("hex");
+    const submissionRef = this._intakeSubmissionCollection(uid).doc(
+      tokenHash(submissionId),
+    );
+    const revisionRef = this._revisionDocument(uid);
+    const leadRef = this._entityCollection(uid, "contacts").doc(lead.id);
+
+    return this.firestore.runTransaction(async (transaction) => {
+      const [submissionSnapshot, revisionSnapshot] = await transaction.getAll(
+        submissionRef,
+        revisionRef,
+      );
+      if (submissionSnapshot.exists) {
+        const submission = submissionSnapshot.data();
+        if (submission?.fingerprint !== fingerprint) {
+          throw new ApiError(
+            409,
+            "submission_id_reused",
+            "A submissionId cannot be reused for different lead data",
+          );
+        }
+        const existingLead = intakeLeadSchema.parse(submission.lead);
+        const revision = submission.revision;
+        if (
+          typeof revision !== "number" ||
+          !Number.isSafeInteger(revision) ||
+          revision < 1
+        ) {
+          throw new Error("Stored intake submission has an invalid revision");
+        }
+        return {
+          lead: existingLead,
+          revision,
+          created: false,
+        };
+      }
+
+      const currentRevision = revisionSnapshot.data()?.revision ?? 0;
+      if (
+        typeof currentRevision !== "number" ||
+        !Number.isSafeInteger(currentRevision) ||
+        currentRevision < 0
+      ) {
+        throw new Error("Stored server revision is invalid");
+      }
+      const revision = currentRevision + 1;
+      transaction.create(leadRef, {
+        ...lead,
+        revision,
+        updatedAt: now,
+        sourceDeviceId: "intake",
+        clientUpdatedAt: now,
+      });
+      transaction.create(submissionRef, {
+        fingerprint,
+        lead,
+        revision,
+        createdAt: now,
+      });
+      transaction.set(revisionRef, {
+        revision,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return { lead, revision, created: true };
+    });
+  }
+
   private _userDocument(uid: string) {
     return this.firestore.collection("users").doc(uid);
+  }
+
+  private _intakeLinkDocument(uid: string) {
+    return this._userDocument(uid).collection("metadata").doc("intakeLink");
+  }
+
+  private _intakeSubmissionCollection(uid: string) {
+    return this._userDocument(uid).collection("intakeSubmissions");
+  }
+
+  private _intakeTokenCollection() {
+    return this.firestore.collection("intakeLinkTokens");
   }
 
   private _revisionDocument(uid: string) {
